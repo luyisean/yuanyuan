@@ -1,0 +1,1 @@
+{"dependencies":{"esbuild":"^0.28.2","three":"^0.187.0"},"description":"圓圓一家 MVP 打包工具（esbuild + three）","name":"yuanyuan-build","private":true,"scripts":{"build":"node build.mjs"},"version":"1.0.0"}

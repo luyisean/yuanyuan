@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>圓圓一家 · 博美篇 · 家人共養 MVP 原型</title>
+<!-- LINE LIFF SDK（CDN）：async 載入，不阻塞頁面；file:// 或離線載入失敗時自動走示範模式 -->
+<script id="liff-sdk" src="https://static.line-scdn.net/liff/edge/2/sdk.js" async onload="window.__liffSdk='load'" onerror="window.__liffSdk='error'"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;background:linear-gradient(160deg,#1c2457,#4a3a7a 55%,#b96a8c);min-height:100vh;min-height:100dvh;color:#26233a;-webkit-text-size-adjust:100%;
+ padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.wrap{max-width:460px;margin:0 auto;display:grid;gap:14px}
+.card{background:#fff8ec;border-radius:24px;padding:18px;box-shadow:0 18px 44px rgba(0,0,0,.32)}
+h1{margin:0;font-size:22px}h2{margin:0 0 10px;font-size:17px}.sub{color:#7a7390;font-size:13px;margin:4px 0 0;line-height:1.6}
+.members{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.member{border:2px solid transparent;background:#fff;border-radius:16px;padding:10px 2px;font-size:15px;font-weight:700;cursor:pointer;text-align:center}
+.member small{display:block;font-size:11px;color:#9a93ad;font-weight:400;margin-top:2px}
+.member.on{border-color:#ffb340;background:#fff3da}
+.member .ava{width:30px;height:30px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 3px;background:#eee}
+.member .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 3px}
+.stage{border-radius:20px;height:310px;position:relative;overflow:hidden;background:#f3e2c7}
+.scenes{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.scenes button{border:2px solid #eadfc8;background:#fff;border-radius:99px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer}
+.scenes button.on{border-color:#ffb340;background:#fff3da}
+#sceneBg,#pet3d,#fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+#sceneBg{z-index:0}#fx{z-index:2;pointer-events:none}
+#pet3d{z-index:1;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.loading{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:700;color:#7a5a3a;pointer-events:none;text-shadow:0 1px 0 rgba(255,255,255,.8);text-align:center;padding:0 24px;line-height:1.6}
+.loading span{font-size:34px;animation:hop .7s ease-in-out infinite alternate}
+.loading.err{color:#8a3b2e;font-weight:600;font-size:14px}.loading.err span{animation:none}
+.loading.hide{display:none}
+@keyframes hop{from{transform:translateY(0)}to{transform:translateY(-12px)}}
+#pet3d:active{cursor:grabbing}
+.hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:12px;color:#4a5a44;z-index:3;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.bubble{position:absolute;top:12px;left:12px;right:12px;background:#fff;border-radius:14px;padding:9px 12px;font-size:15px;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.08);white-space:pre-line;max-height:calc(100% - 24px);overflow:auto;-webkit-user-select:text;user-select:text}
+.bar{display:grid;grid-template-columns:52px 1fr 34px;gap:8px;align-items:center;font-size:14px;margin:9px 0}
+.track{height:12px;background:#eadfc8;border-radius:99px;overflow:hidden}.fill{height:100%;border-radius:99px;transition:width .4s}
+.btns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px}
+.btns button,.habits button{border:0;border-radius:16px;padding:16px 2px;font-size:16px;background:#ffb340;cursor:pointer;font-weight:700;color:#4a2f00}
+.btns button{padding:10px 0 9px;min-height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:16px;line-height:1.1;transition:opacity .2s,filter .2s}
+.btns button i{font-style:normal;font-size:26px;line-height:1}
+.btns button:active,.habits button:active{transform:scale(.96)}
+.btns .b-water{background:#9fdcff}.btns .b-play{background:#ff9db1}.btns .b-clean{background:#8fd0ff}.btns .b-sleep{background:#c3b2ff}
+.btns button:disabled{opacity:.45;filter:grayscale(.5);cursor:default;transform:none}
+.mute{position:absolute;top:12px;right:12px;z-index:4;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.92);font-size:19px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.08);padding:0}
+.stage .bubble{right:60px}
+.night{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .7s ease;background:radial-gradient(ellipse at 70% 20%,rgba(70,80,160,.55),rgba(18,22,64,.72))}
+.night.on{opacity:1}
+.hint{transition:opacity .3s}.stage.show .hint{opacity:0}
+.night b{position:absolute;font-weight:400;animation:twk 1.6s ease-in-out infinite alternate}
+@keyframes twk{from{opacity:.35;transform:scale(.85)}to{opacity:1;transform:scale(1.1)}}
+@media (prefers-reduced-motion:reduce){.night b{animation:none}.night{transition-duration:.3s}}
+.habits{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.habits button{background:#dff3d8;color:#2c5a24;text-align:left;padding:14px}
+.habits button small{display:block;font-weight:400;font-size:12px;color:#5c7a56;margin-top:3px}
+.habits button.done{background:#bfe6b2;outline:2px solid #7cc46a}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:#7a7390;margin-top:12px;flex-wrap:wrap;gap:6px}
+.tags span{display:inline-block;background:#efe7ff;color:#5b4a8a;border-radius:99px;padding:3px 10px;font-size:12px;margin:2px 2px 0 0}
+.diary{display:grid;gap:8px;max-height:260px;overflow:auto}
+.entry{background:#fff;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.55}
+.entry time{display:block;font-size:11px;color:#a39bb8;margin-top:3px}
+.shop{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.item{background:#fff;border-radius:16px;padding:12px;text-align:center}
+.item .ic{font-size:38px}.item b{display:block;font-size:15px;margin:4px 0 2px}
+.item small{color:#9a93ad;font-size:12px;display:block;min-height:30px;line-height:1.4}
+.item button{margin-top:8px;border:0;border-radius:99px;padding:9px 16px;background:#ffb340;font-weight:700;cursor:pointer;font-size:14px}
+.item button.owned{background:#dff3d8;color:#2c5a24}
+.approve{background:#fff3da;border:2px dashed #ffb340;border-radius:16px;padding:12px;font-size:14px;line-height:1.6}
+.approve button{border:0;border-radius:99px;padding:8px 16px;background:#ffb340;font-weight:700;cursor:pointer;margin:8px 6px 0 0}
+.plan{background:linear-gradient(120deg,#3a2f6e,#7a4a8c);color:#fff}
+.plan .sub{color:#d8d2f2}.plan button{margin-top:12px;border:0;border-radius:99px;padding:12px 22px;background:#ffb340;font-weight:800;font-size:15px;cursor:pointer}
+.invite{display:flex;gap:8px;align-items:center;margin-top:10px}
+.invite code{flex:1;background:#fff;border-radius:12px;padding:12px;font-size:16px;text-align:center;letter-spacing:1px}
+.invite button{border:0;border-radius:12px;padding:12px 16px;background:#26233a;color:#fff;font-weight:700;cursor:pointer}
+.note{font-size:12px;color:#a39bb8;line-height:1.7}
+.modetag{display:inline-block;margin:0 0 8px;font-size:11px;line-height:1.4;padding:2px 9px;border-radius:99px;background:#ece6f7;color:#5b4a8a}
+.modetag.line{background:#dcf5e3;color:#1d7a3e}
+.toast{white-space:pre-line;position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);z-index:50;max-width:min(92vw,420px);background:rgba(38,35,58,.94);color:#fff;font-size:14px;font-weight:700;line-height:1.5;text-align:center;padding:11px 16px;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.ver{display:inline-block;margin-top:4px;font-weight:700;color:#8a7f5c}
+.reset{background:none;border:0;color:#a39bb8;text-decoration:underline;cursor:pointer;font-size:12px;padding:0}
+</style></head><body>
+<div class="wrap">
+
+<div class="card">
+<div class="modetag" id="modeTag">示範模式（未連接 LINE）</div>
+<h1>🐾 圓圓一家 · 博美篇</h1>
+<p class="sub">家人共養 MVP 原型 v2 · 免費核心 + 裝扮內購 + 家庭方案<br>示範用：切換身分，體驗每位家人看到的同一隻寵物。</p>
+<div class="members" id="members"></div>
+<div class="invite"><code>邀請碼 YUAN-2026</code><button onclick="invite()">邀請家人</button></div>
+</div>
+
+<div class="card">
+<div class="scenes" id="scenes"></div>
+<div class="stage" id="stage">
+<div class="bubble" id="bubble">嗨！我是圓圓，今天也要陪我喔。</div>
+<canvas id="sceneBg"></canvas>
+<canvas id="pet3d"></canvas>
+<div class="night" id="night" aria-hidden="true"><b style="right:22%;top:22%;font-size:30px">🌙</b><b style="left:12%;top:30%;font-size:15px">✨</b><b style="left:30%;top:46%;font-size:11px;animation-delay:.5s">⭐</b><b style="right:12%;top:52%;font-size:13px;animation-delay:.9s">✨</b><b style="left:52%;top:26%;font-size:10px;animation-delay:.3s">⭐</b></div>
+<canvas id="fx"></canvas>
+<div class="loading" id="loading"><span>🐾</span>圓圓正在跑來…</div>
+<button class="mute" id="muteBtn" onclick="toggleMute()" aria-label="音效開關">🔊</button>
+<div class="hint">拖曳旋轉 · 點一下戳她 · 慢慢摸她會撒嬌 · 點兩下轉圈</div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="bars"></div>
+<div class="btns" id="careBtns">
+<button class="b-feed" onclick="act('feed')"><i>🍙</i>餵食</button><button class="b-water" onclick="act('water')"><i>💧</i>喝水</button><button class="b-play" onclick="act('play')"><i>🎾</i>玩耍</button><button class="b-clean" onclick="act('clean')"><i>🫧</i>清潔</button><button class="b-sleep" onclick="act('sleep')"><i>🌙</i>睡覺</button>
+</div>
+<div class="meta"><span id="stageName"></span><span id="xp"></span></div>
+<div class="tags" id="tags"></div>
+</div>
+
+<div class="card">
+<h2>🌱 今天的健康打卡</h2>
+<p class="sub" style="margin-bottom:10px">你們照顧自己，就是在餵養圓圓。每人每天各打一次。</p>
+<div class="habits" id="habits"></div>
+</div>
+
+<div class="card">
+<h2>📖 共養日記</h2>
+<div class="diary" id="diary"></div>
+</div>
+
+<div id="approvals"></div>
+
+<div class="card">
+<h2>🛍️ 裝扮小店</h2>
+<p class="sub" style="margin-bottom:10px">基本照顧永遠免費。這裡賣的是開心，不是必需品。長輩/小孩購買需付費者核准。</p>
+<div class="shop" id="shop"></div>
+</div>
+
+<div class="card plan">
+<h2>👨‍👩‍👧‍👦 家庭方案 NT$149/月</h2>
+<p class="sub">全家吃到飽：AI 長期記憶、日記永久保存、每月造型額度、第 2 隻寵物包含在內。年繳 NT$1,490。</p>
+<button id="planBtn" onclick="togglePlan()">開始 14 天免費試用</button>
+</div>
+
+<p class="note"><b id="modeNote">示範模式（未連接 LINE）</b><br>原型說明：這是 LINE LIFF 殼版本，尚未接雲端同步——資料只存在這台裝置（localStorage），家人各自打開仍是各養一隻圓圓（同步功能之後接上）；目前家人共養以「切換身分」模擬。購買為示範，不會真的扣款。<button class="reset" onclick="resetAll()">重置原型</button><br><span class="ver">版本 v6.2-face（2026-12-17 眨眼版）· 若看不到「喝水」按鈕與「水分」條，代表開到舊版檔案</span></p>
+</div>
+
+<script id="glb-b64" type="application/octet-stream">__GLB_B64__</script>
+<script>/*__PET3D_BUNDLE__*/</script>
+<script>
+/* ======================= LIFF 設定區（部署前只需要改這裡） =======================
+ * LIFF_ID ：到 LINE Developers（developers.line.biz/console）→ 你的 LINE Login channel
+ *           → 「LIFF」分頁取得 LIFF ID 後填這裡，格式如 "1234567890-AbCdEfGh"。
+ *           留空 = 示範模式。測試時也可用網址參數覆寫：index.html?liffId=1234567890-AbCdEfGh
+ * LIFF_URL：邀請訊息裡給家人點的連結，格式 "https://liff.line.me/<LIFF_ID>"。
+ *           留空時自動用 LIFF_ID 組出來。
+ * ============================================================================== */
+const LIFF_ID = "";
+const LIFF_URL = "";
+const LIFF_INIT_TIMEOUT_MS = 3000; // LIFF 初始化超過這個時間就先進示範模式（之後成功仍會切到 LINE 模式）
+const KEY='cheese-family-v1'; // 沿用舊 key，相容柯基版存檔
+const SAVE_VER=3; // v3：新增 thirst（水分）、counts.water、muted（音效靜音）
+const MEMBERS=[
+ {id:'an',name:'小安',role:'我 · 付費者',emoji:'🧑'},
+ {id:'mom',name:'媽媽',role:'家人',emoji:'👩'},
+ {id:'grandma',name:'阿嬤',role:'家人',emoji:'👵'},
+ {id:'sis',name:'妹妹',role:'家人',emoji:'👧'}];
+const HABITS=[
+ {id:'walk',name:'🚶 散步',desc:'陪圓圓散步 15 分鐘',happy:8,xp:6,line:'跟我一起散步，風好舒服！'},
+ {id:'water',name:'💧 喝水',desc:'你自己喝一杯水',happy:4,xp:4,line:'你喝水、我也喝水，我們一起補水！'},
+ {id:'med',name:'💊 吃藥',desc:'按時吃藥/保健品',happy:5,xp:5,line:'有乖乖吃藥，我放心了。'},
+ {id:'sleep',name:'🌙 早睡',desc:'昨晚 12 點前睡',happy:6,xp:6,line:'早睡的家人最棒了！'}];
+const ITEMS=[
+ {id:'hat',ic:'👒',name:'小草帽',price:60,desc:'阿嬤戴一定很好看',type:'acc',val:'👒'},
+ {id:'scarf',ic:'🧣',name:'暖暖圍巾',price:90,desc:'冬天限定，暖心款',type:'acc',val:'🧣'},
+ {id:'room',ic:'🌈',name:'彩虹房間',price:150,desc:'全家一起換新房間',type:'room',val:'rainbow'},
+ {id:'garden',ic:'🌻',name:'陽光花園',price:150,desc:'帶牠去花園曬太陽',type:'room',val:'garden'},
+ {id:'feast',ic:'🍰',name:'豪華大餐',price:30,desc:'零食加分，基本食物免費',type:'treat'},
+ {id:'sakura',ic:'🌸',name:'櫻花寵物型態',price:290,desc:'特殊型態，明碼標價不抽卡',type:'skin',val:'🌸'},
+ {id:'pet2',ic:'🐰',name:'第 2 隻寵物',price:290,desc:'小兔子加入這個家',type:'pet2',val:'🐰'}];
+const STAGES=[[0,'🐶','幼犬期'],[30,'🐶','小圓圓'],[90,'🐕','少年圓圓'],[200,'🐕','成熟圓圓'],[400,'👑','傳說圓圓']];
+const clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
+const today=()=>new Date().toISOString().slice(0,10);
+let s;
+function fresh(){return{me:'an',hunger:80,thirst:80,happy:75,clean:85,energy:90,xp:0,last:Date.now(),born:Date.now(),
+ counts:{feed:0,water:0,play:0,clean:0,sleep:0},muted:false,habitDone:{},owned:[],acc:'',room:'',scene:'living',skin:'',pet2:'',
+ diary:[{t:Date.now(),text:'圓圓來到這個家了！大家好，我會記得每一個照顧我的人。'}],
+ approvals:[],plan:false,v:SAVE_VER};}
+// 存檔升級：柯基版 → 博美圓圓版（缺欄位補預設、文案遷移、型別防呆）
+const OLD_WORDS=[['小柯基','小圓圓'],['少年柯基','少年圓圓'],['成熟柯基','成熟圓圓'],['傳說柯基','傳說圓圓'],
+ ['小起司','圓圓'],['愛心屁屁','蓬蓬毛'],['柯基','博美'],['CHEESE-2026','YUAN-2026'],['🧀','🐾']];
+const migText=x=>typeof x==='string'?OLD_WORDS.reduce((a,[o,n])=>a.split(o).join(n),x):'';
+function migrate(o){const d=fresh();
+ if(!o||typeof o!=='object'||Array.isArray(o))return d;
+ const m={...d,...o};
+ for(const k of ['hunger','thirst','happy','clean','energy','xp','last','born'])if(typeof m[k]!=='number'||!isFinite(m[k]))m[k]=d[k];
+ m.counts={...d.counts,...(o.counts&&typeof o.counts==='object'&&!Array.isArray(o.counts)?o.counts:{})};
+ for(const k in m.counts)if(typeof m.counts[k]!=='number'||!isFinite(m.counts[k]))m.counts[k]=0;
+ m.muted=o.muted===true;
+ m.habitDone=o.habitDone&&typeof o.habitDone==='object'?o.habitDone:{};
+ m.owned=Array.isArray(o.owned)?o.owned.filter(x=>typeof x==='string'):[];
+ m.approvals=Array.isArray(o.approvals)?o.approvals.filter(a=>a&&a.item).map(a=>({...a,who:migText(a.who),name:migText(a.name)})):[];
+ m.diary=Array.isArray(o.diary)?o.diary.filter(e=>e&&typeof e.text==='string').map(e=>({t:+e.t||Date.now(),text:migText(e.text)})):d.diary;
+ if(!m.diary.length)m.diary=d.diary;
+ for(const k of ['me','acc','room','scene','skin','pet2'])if(typeof m[k]!=='string')m[k]=d[k];
+ if(!MEMBERS.some(x=>x.id===m.me))m.me='an';
+ m.plan=!!m.plan;m.v=SAVE_VER;return m;}
+try{s=migrate(JSON.parse(localStorage.getItem(KEY)));}catch(e){s=fresh();}
+// ?scene=bedroom 指定初始場景（付費場景需已解鎖；會寫入存檔）
+(()=>{const q=new URLSearchParams(location.search).get('scene');
+ const lock={garden:'garden',rainbow:'room'};
+ if(['living','bedroom','kitchen','garden','rainbow'].includes(q)&&(!lock[q]||s.owned.includes(lock[q])))s.scene=q;})();
+let storageDead=false;
+function save(){if(storageDead)return;
+ try{localStorage.setItem(KEY,JSON.stringify(s));}
+ catch(e){storageDead=true;console.warn('[圓圓] 存檔失敗，改用記憶體模式（關閉後不保留）',e);}}
+function me(){return MEMBERS.find(m=>m.id===s.me);}
+function payer(){return MEMBERS[0].name;} // 付費者＝第一位「我」（LINE 模式時為 LINE 名稱）
+function decay(){const h=(Date.now()-s.last)/3600000;
+s.hunger=clamp(s.hunger-h*6);s.thirst=clamp(s.thirst-h*7);s.happy=clamp(s.happy-h*4);s.clean=clamp(s.clean-h*3);s.energy=clamp(s.energy-h*5);s.last=Date.now();}
+function diary(text){s.diary.unshift({t:Date.now(),text});s.diary=s.diary.slice(0,40);}
+function stage(){return [...STAGES].reverse().find(x=>s.xp>=x[0]);}
+function tags(){const c=s.counts,t=[];
+ if(c.feed>=5)t.push('貪吃');if(c.play>=5)t.push('活潑');if(c.clean>=5)t.push('愛乾淨');
+ if(c.water>=5)t.push('愛喝水');if(c.sleep>=5)t.push('好睡');if(s.xp>=90)t.push('懂事');if(!t.length)t.push('性格養成中');
+ return t;}
+function render(msg){
+ decay();
+ document.getElementById('members').innerHTML=MEMBERS.map(m=>
+  `<button class="member ${m.id===s.me?'on':''}" onclick="switchMe('${m.id}')">${m.line
+   ?(m.avatar?`<img class="ava" src="${m.avatar}" alt="" referrerpolicy="no-referrer" onerror="avatarFail()">`:`<span class="ava" style="background:none;font-size:22px;line-height:30px">${m.emoji}</span>`)+`<span class="nm">${m.name}</span>`
+   :`${m.emoji} ${m.name}`}<small>${m.role}</small></button>`).join('');
+ const st=stage();
+ if(!s.scene)s.scene=s.room||'living';
+ const SCENES=[['living','🛋️ 客廳',null],['bedroom','🛏️ 臥室',null],['kitchen','🍳 廚房',null],['garden','🌻 花園','garden'],['rainbow','🌈 彩虹房間','room']];
+ document.getElementById('scenes').innerHTML=SCENES.map(sc=>{
+  const locked=sc[2]&&!s.owned.includes(sc[2]);
+  return `<button class="${s.scene===sc[0]?'on':''}" onclick="setScene('${sc[0]}','${sc[2]||''}')">${sc[1]}${locked?' 🔒':''}</button>`;}).join('');
+ const rows=[['飽足',s.hunger,'#ffb340'],['水分',s.thirst,'#3fb6e8'],['快樂',s.happy,'#ff7d9c'],['清潔',s.clean,'#4db2ff'],['體力',s.energy,'#8b7bff']];
+ document.getElementById('bars').innerHTML=rows.map(r=>
+  `<div class="bar"><span>${r[0]}</span><div class="track"><div class="fill" style="width:${r[1]}%;background:${r[2]}"></div></div><span>${r[1]}</span></div>`).join('');
+ document.getElementById('stageName').textContent='階段：'+st[2]+' · 來到這個家第 '+Math.max(1,Math.floor((Date.now()-s.born)/86400000)+1)+' 天';
+ document.getElementById('xp').textContent='經驗值 '+s.xp;
+ document.getElementById('tags').innerHTML='<span>性格</span>'+tags().map(t=>`<span>${t}</span>`).join('');
+ document.getElementById('habits').innerHTML=HABITS.map(h=>{
+  const done=s.habitDone[today()+':'+s.me+':'+h.id];
+  const who=MEMBERS.filter(m=>s.habitDone[today()+':'+m.id+':'+h.id]).map(m=>m.name).join('、');
+  return `<button class="${done?'done':''}" onclick="habit('${h.id}')">${h.name}${done?' ✓':''}<small>${h.desc}${who?' · 今天：'+who:''}</small></button>`;}).join('');
+ document.getElementById('diary').innerHTML=s.diary.map(d=>
+  `<div class="entry">${d.text}<time>${new Date(d.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time></div>`).join('');
+ document.getElementById('approvals').innerHTML=s.approvals.map((a,i)=>
+  `<div class="card approve">🛎️ <b>${a.who}</b> 想買「${a.name}」NT$${a.price}，等付費者核准。${s.me==='an'
+   ?`<br><button onclick="approve(${i},true)">核准購買</button><button onclick="approve(${i},false)">先不要</button>`
+   :'<br><small>切換到「'+payer()+'」身分即可核准（示範）。</small>'}</div>`).join('');
+ document.getElementById('shop').innerHTML=ITEMS.map(it=>{
+  const owned=s.owned.includes(it.id);
+  const equipped=(it.type==='acc'&&s.acc===it.val)||(it.type==='room'&&s.scene===it.val)||(it.type==='skin'&&s.skin===it.val);
+  return `<div class="item"><div class="ic">${it.ic}</div><b>${it.name}</b><small>${it.desc}</small>
+   <button class="${owned?'owned':''}" onclick="buy('${it.id}')">${owned?(equipped?'使用中 ✓':(it.type==='treat'?'已購買':'點我使用')):'NT$'+it.price}</button></div>`;}).join('');
+ document.getElementById('planBtn').textContent=s.plan?'家庭方案試用中 ✓（點我取消示範）':'開始 14 天免費試用';
+ if(msg)document.getElementById('bubble').textContent=msg;
+ try{syncPet();}catch(e){console.warn('[圓圓]',e);}
+ try{syncMute();}catch(e){console.warn('[圓圓]',e);}
+ save();
+}
+function switchMe(id){s.me=id;render(me().emoji+' '+me().name+'，你來啦！我有想你喔。');}
+function setScene(scene,itemId){
+ if(itemId&&!s.owned.includes(itemId)){render('這個場景還沒解鎖，去裝扮小店看看！');return;}
+ s.scene=scene;diary(me().name+'帶我到新場景玩。');render('哇，新地方！我喜歡這裡～');}
+// 照顧動作：數值立即生效；小劇場 2.5–4 秒（道具進場 → 圓圓反應 → 收尾），期間照顧按鈕鎖定
+const CARE={
+ feed:{go(){s.hunger=clamp(s.hunger+28);s.clean=clamp(s.clean-4);s.xp+=6;},
+  diary:n=>n+'端來一碗香噴噴的飯飯，我低頭一口一口吃光光，吃完還打了一個小飽嗝。',
+  start:n=>'哇，是飯飯！'+n+'最好了～',end:n=>'吃飽了，好滿足～謝謝'+n+' 🍙'},
+ water:{go(){s.thirst=clamp(s.thirst+32);s.happy=clamp(s.happy+4);s.xp+=4;},
+  diary:n=>n+'幫我倒了一碗清涼的水，我舔得啪搭啪搭，喝完還用力甩甩頭。',
+  start:()=>'有水水！我剛好口渴了～',end:()=>'咕嚕咕嚕，喉嚨不乾了，謝謝你倒水給我 💧'},
+ play:{go(){s.happy=clamp(s.happy+26);s.energy=clamp(s.energy-12);s.hunger=clamp(s.hunger-8);s.thirst=clamp(s.thirst-8);s.xp+=8;},
+  diary:n=>n+'丟球陪我玩，我追著球左跑右跑，還轉了一圈，最後一個飛撲抓到它！',
+  start:n=>'球球！'+n+'丟球給我了！',end:n=>'好玩好玩，'+n+'再丟一次嘛！🎾'},
+ clean:{go(){s.clean=clamp(s.clean+34);s.happy=clamp(s.happy+6);s.xp+=5;},
+  diary:n=>n+'幫我洗泡泡澡，沖完水我甩了好大一下，毛變得又香又蓬。',
+  start:()=>'好多泡泡～搓搓好舒服喔',end:()=>'香香的、蓬蓬的，快來聞聞看！🫧'},
+ sleep:{go(){s.energy=clamp(s.energy+40);s.hunger=clamp(s.hunger-10);s.thirst=clamp(s.thirst-6);s.xp+=5;},
+  diary:n=>n+'幫我鋪好小毯子、蓋好被被，哄我睡了一覺，我夢到追著球跑。',
+  start:n=>'晚安…'+n+'陪我睡一下下',end:()=>'睡飽了，精神滿滿！🌙'}};
+const MID={water:{shake:'甩甩頭～水珠飛出去了！'},play:{catch:'抓到了！'},clean:{shower:'沖沖水，嘩啦啦～'},sleep:{zzz:'呼…嚕…呼…嚕…'}};
+let busy=false,busyTimer=0,showId=0;
+function say(t){document.getElementById('bubble').textContent=t;}
+let toastTimer=0;
+function toast(msg,ms){const el=document.getElementById('toast');if(!el)return;el.textContent=msg;el.classList.add('on');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),ms||3400);}
+function setBusy(on){busy=on;document.getElementById('stage').classList.toggle('show',on);document.querySelectorAll('#careBtns button').forEach(b=>{b.disabled=on;});
+ if(!on)document.getElementById('night').classList.remove('on');}
+function act(a){const c=CARE[a];if(!c||busy)return;
+ try{try{Sfx.unlock();}catch(e){console.warn('[圓圓] 音效',e);}
+ const n=me().name,before=stage()[2];
+ c.go();s.counts[a]=(s.counts[a]||0)+1;diary(c.diary(n));
+ if(stage()[2]!==before)diary('🎉 我進化成「'+stage()[2]+'」了！是全家人一起養大的。');
+ try{render(c.start(n));}catch(e){console.warn('[圓圓] render',e);say(c.start(n));}
+ startShow(a,c.end(n));
+ }catch(err){console.error('[圓圓]',err);setBusy(false);
+  toast('哎呀，互動出了點問題，請再點一次試試 🙏\n（'+(err&&err.name?err.name+': ':'')+(err&&err.message?err.message:err)+'）',7000);}}
+function habit(id){const h=HABITS.find(x=>x.id===id);const k=today()+':'+s.me+':'+id;
+ if(s.habitDone[k]){render(me().name+'今天已經打過卡了，明天再一起喔！');return;}
+ s.habitDone[k]=true;s.happy=clamp(s.happy+h.happy);s.xp+=h.xp;
+ diary(me().name+'完成「'+h.name.replace(/^\S+\s/,'')+'」打卡。'+h.line);
+ render(me().name+'好棒！'+h.line);petAct('habit',id);}
+function applyItem(it){if(it.type==='acc')s.acc=s.acc===it.val?'':it.val;
+ if(it.type==='room')s.scene=it.val;
+ if(it.type==='skin')s.skin=s.skin===it.val?'':it.val;
+ if(it.type==='pet2')s.pet2=it.val;
+ if(it.type==='treat'){s.hunger=clamp(s.hunger+20);s.happy=clamp(s.happy+15);
+  setTimeout(()=>{if(!busy)startShow('feed','太好吃了，肚子圓滾滾～🍰',true);},0);}}
+function buy(id){const it=ITEMS.find(x=>x.id===id);
+ if(s.owned.includes(id)){applyItem(it);render('換上「'+it.name+'」了，好看嗎？');return;}
+ if(s.plan&&it.id==='pet2'){s.owned.push(id);applyItem(it);diary('家庭方案包含第 2 隻寵物，小兔子來了！');render('小兔子加入我們家了！🐰');return;}
+ if(s.me!=='an'){s.approvals.push({who:me().name,name:it.name,price:it.price,item:id});
+  diary(me().name+'想買「'+it.name+'」，等'+payer()+'核准。');
+  render('我幫你跟'+payer()+'說了，核准後就能買「'+it.name+'」！');return;}
+ s.owned.push(id);applyItem(it);diary(me().name+'買了「'+it.name+'」送給我。');
+ render('哇，「'+it.name+'」！謝謝'+me().name+'！');}
+function approve(i,ok){const a=s.approvals.splice(i,1)[0];if(!a)return;
+ if(ok){const it=ITEMS.find(x=>x.id===a.item);if(!s.owned.includes(it.id))s.owned.push(it.id);applyItem(it);
+  diary(payer()+'核准了，'+a.who+'買的「'+a.name+'」到手！');render('核准成功，「'+a.name+'」來了！');}
+ else{diary(payer()+'說「'+a.name+'」先不要，下次再說。');render('沒關係，我們下次再買。');}}
+function togglePlan(){s.plan=!s.plan;
+ diary(s.plan?'家庭方案試用開始：AI 記憶、日記永久保存、第 2 隻寵物包含在內。':'家庭方案試用取消，基本照顧一樣免費。');
+ render(s.plan?'家庭方案開始！我會記得全家人的事。':'沒關係，免費版一樣能陪你們。');}
+function resetAll(){if(confirm('重置原型資料？')){s=fresh();render('嗨！我是圓圓，今天也要陪我喔。');}}
+/* ===== 舞台：2D 場景底圖 + 圓圓 3D（Three.js WebGL）+ 2D 特效層 ===== */
+const bgCv=document.getElementById('sceneBg'),ctx=bgCv.getContext('2d');
+const fxCv=document.getElementById('fx'),fx=fxCv.getContext('2d');
+const petCv=document.getElementById('pet3d'),loadingEl=document.getElementById('loading');
+let parts=[],petMeter=0,lastPokeDiary={},bgKey='',stageW=0,stageH=0,petals=[];
+function rr(x,y,w,h,r,fill){ctx.fillStyle=fill;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,h,r);else ctx.rect(x,y,w,h);ctx.fill();}
+function drawScene(W,H){
+ const sc=s.scene||'living',floorY=H*0.74;
+ const wall={living:'#f7e3c3',bedroom:'#dcd6f5',kitchen:'#d9efe2',garden:'#bfe6ff',rainbow:'#ffe3ef'}[sc]||'#f7e3c3';
+ ctx.fillStyle=wall;ctx.fillRect(0,0,W,H);
+ if(sc==='garden'){
+  ctx.fillStyle='#fff3a6';ctx.beginPath();ctx.arc(W-52,48,26,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.92)';
+  [[70,44],[92,38],[48,40],[W*0.55,34],[W*0.55+24,30]].forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],17,0,7);ctx.fill();});
+  ctx.fillStyle='#8fd07a';ctx.fillRect(0,floorY,W,H-floorY);
+  ctx.fillStyle='#7ab968';for(let x=8;x<W;x+=26)ctx.fillRect(x,floorY-16,5,20);
+  ctx.fillStyle='#fff';for(let x=20;x<W;x+=44){ctx.fillRect(x,floorY-24,7,26);}
+  ctx.fillRect(0,floorY-18,W,5);
+  ['#ff8fab','#ffd23f','#c3b2ff','#fff'].forEach((c,i)=>{for(let x=24+i*37;x<W;x+=130){
+   ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,H-24-(i%2)*12,6,0,7);ctx.fill();}});
+  return;}
+ if(sc==='rainbow'){
+  const cols=['#ff9db1','#ffb340','#ffe98a','#9fe6a8','#8fd0ff','#c3b2ff'];
+  cols.forEach((c,i)=>{ctx.strokeStyle=c;ctx.lineWidth=13;ctx.beginPath();
+   ctx.arc(W/2,floorY+8,150-i*14,Math.PI,0);ctx.stroke();});}
+ // 地板
+ ctx.fillStyle=sc==='bedroom'?'#b9a7d9':'#d9a066';ctx.fillRect(0,floorY,W,H-floorY);
+ ctx.strokeStyle='rgba(120,72,30,.25)';ctx.lineWidth=2;
+ for(let x=0;x<W;x+=54){ctx.beginPath();ctx.moveTo(x,floorY);ctx.lineTo(x-18,H);ctx.stroke();}
+ ctx.beginPath();ctx.moveTo(0,floorY);ctx.lineTo(W,floorY);ctx.stroke();
+ // 地毯
+ ctx.fillStyle=sc==='living'?'#e8836b':sc==='bedroom'?'#8f7fd6':'#f2c14e';
+ ctx.beginPath();ctx.ellipse(W/2,H-34,W*0.36,26,0,0,7);ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.35)';
+ ctx.beginPath();ctx.ellipse(W/2,H-34,W*0.27,17,0,0,7);ctx.fill();
+ if(sc==='living'){
+  rr(18,42,96,104,10,'#fff');rr(26,50,80,88,6,'#bfe6ff');
+  ctx.fillStyle='#fff3a6';ctx.beginPath();ctx.arc(84,74,15,0,7);ctx.fill();
+  ctx.fillStyle='#8fd07a';ctx.beginPath();ctx.ellipse(66,138,52,20,0,Math.PI,0);ctx.fill();
+  ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(66,50);ctx.lineTo(66,138);ctx.stroke();
+  rr(8,34,16,122,8,'#e8836b');rr(108,34,16,122,8,'#e8836b');
+  rr(W-128,52,92,64,8,'#fff');ctx.font='34px sans-serif';ctx.fillText('🌸',W-98,96);
+  rr(W-150,floorY-58,138,62,18,'#7fb5a8');rr(W-162,floorY-84,52,52,16,'#93c6ba');
+  rr(W-70,floorY-84,52,52,16,'#93c6ba');rr(W-118,floorY-46,44,34,10,'#ffd23f');
+  ctx.fillStyle='#5c8a4d';ctx.beginPath();ctx.ellipse(34,floorY-34,24,34,0,0,7);ctx.fill();
+  rr(18,floorY-22,32,30,6,'#c96f4a');}
+ if(sc==='bedroom'){
+  rr(W-122,36,88,96,10,'#fff');rr(W-114,44,72,80,6,'#2e3566');
+  ctx.fillStyle='#ffe98a';ctx.beginPath();ctx.arc(W-58,72,17,0,7);ctx.fill();
+  ctx.fillStyle='#2e3566';ctx.beginPath();ctx.arc(W-50,66,15,0,7);ctx.fill();
+  ctx.fillStyle='#fff';[[W-100,58],[W-88,96],[W-104,110]].forEach(p=>{ctx.beginPath();ctx.arc(p[0],p[1],2.5,0,7);ctx.fill();});
+  rr(6,floorY-66,150,70,16,'#8f7fd6');rr(6,floorY-88,58,44,14,'#fff');
+  rr(52,floorY-52,104,56,14,'#ffb7d5');ctx.font='26px sans-serif';ctx.fillText('⭐',86,floorY-14);
+  rr(24,48,76,56,8,'#fff');ctx.font='30px sans-serif';ctx.fillText('🐾',46,86);}
+ if(sc==='kitchen'){
+  ctx.strokeStyle='rgba(90,150,120,.3)';ctx.lineWidth=2;
+  for(let x=0;x<W;x+=36){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,floorY);ctx.stroke();}
+  for(let y=0;y<floorY;y+=36){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+  rr(W-92,30,72,floorY-30,12,'#f4f6f8');ctx.strokeStyle='#c9d2d8';ctx.strokeRect(W-92,30,72,floorY-30);
+  ctx.beginPath();ctx.moveTo(W-92,108);ctx.lineTo(W-20,108);ctx.stroke();
+  ctx.font='24px sans-serif';ctx.fillText('🧲',W-66,84);
+  rr(10,38,150,58,10,'#e8a15c');rr(18,46,64,42,6,'#d98f45');rr(90,46,62,42,6,'#d98f45');
+  rr(4,floorY-64,168,64,8,'#fff');rr(4,floorY-74,168,16,8,'#8a5a36');
+  ctx.font='30px sans-serif';ctx.fillText('🍳',34,floorY-84);ctx.fillText('🫖',96,floorY-84);}
+}
+function fit2d(){const r=petCv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);
+ stageW=r.width;stageH=r.height;
+ for(const [c,g] of [[bgCv,ctx],[fxCv,fx]]){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);g.setTransform(d,0,0,d,0,0);}
+ bgKey='';}
+window.addEventListener('resize',fit2d);
+function syncBg(){if(!stageW)fit2d();const k=s.scene+'|'+stageW+'x'+stageH;
+ if(k!==bgKey&&stageW){bgKey=k;ctx.clearRect(0,0,stageW,stageH);drawScene(stageW,stageH);}}
+// 特效粒子：emoji（💗💧💤✨…）或 dot（小圓點碎屑/水滴）/ ring（泡泡圈）；g = 重力（px/s²），vx = 水平速度（px/s）；🌸 櫻花型態時持續飄落花瓣
+function emit(ch,x,y,n,o={}){const now=performance.now();
+ for(let i=0;i<n;i++)parts.push({ch,x:x+(Math.random()-0.5)*(o.spread||70),y:y-Math.random()*24,t:now+i*(o.stagger||0),
+  life:o.life||1300,s:Math.random()*10,rise:o.rise??64,vx:(Math.random()-0.5)*(o.vx||0),g:o.g||0,dot:o.dot,ring:o.ring});
+ if(parts.length>160)parts.splice(0,parts.length-160);}
+function burst(x,y,n){emit('💗',x,y,n);}
+function headXY(h){return (window.Pet3D&&Pet3D.ok&&Pet3D.screenPos(h))||{x:stageW/2,y:stageH*0.45};}
+function fxLoop(now){
+ syncBg();
+ fx.clearRect(0,0,stageW,stageH);
+ if(s.skin&&petals.length<14&&Math.random()<0.08)petals.push({x:Math.random()*stageW,y:-12,r:Math.random()*6.28,v:18+Math.random()*22,w:Math.random()*6.28});
+ if(!s.skin)petals.length=0;
+ const dt=1/60;
+ petals=petals.filter(p=>{p.y+=p.v*dt;p.w+=dt*2;p.x+=Math.sin(p.w)*0.6;p.r+=dt;
+  fx.save();fx.translate(p.x,p.y);fx.rotate(p.r);fx.fillStyle='rgba(255,170,200,.85)';
+  fx.beginPath();fx.ellipse(0,0,5,3,0,0,7);fx.fill();fx.restore();return p.y<stageH*0.86;});
+ parts=parts.filter(h=>now-h.t<h.life);
+ for(const h of parts){const age=(now-h.t)/h.life;if(age<0)continue;
+  fx.globalAlpha=1-age;const sec=age*h.life/1000;
+  const px=h.x+(h.g?0:Math.sin(age*6+h.s)*10)+h.vx*sec,py=h.y-age*h.rise+h.g*sec*sec;
+  if(h.dot){fx.fillStyle=h.dot;fx.beginPath();fx.arc(px,py,2.2+h.s*0.18,0,7);fx.fill();}
+  else if(h.ring){fx.strokeStyle=h.ring;fx.lineWidth=1.6;fx.beginPath();fx.arc(px,py,4+h.s*0.7,0,7);fx.stroke();
+   fx.fillStyle='rgba(255,255,255,.7)';fx.beginPath();fx.arc(px-2,py-2,1.4,0,7);fx.fill();}
+  else{fx.font=(16+h.s)+'px sans-serif';fx.fillText(h.ch,px,py);}}
+ fx.globalAlpha=1;
+ requestAnimationFrame(fxLoop);}
+function syncPet(){if(window.Pet3D)Pet3D.setLook({acc:s.acc,skin:s.skin,pet2:s.pet2,sleepy:s.energy<20});}
+/* ===== 音效：WebAudio 即時合成（無外連音檔）。首次使用者互動後才建立 AudioContext；失敗一律靜默 ===== */
+const Sfx=(()=>{let ac=null,out=null,nbuf=null,dead=false;
+ function ctx(){if(dead||s.muted)return null;
+  try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C){dead=true;return null;}
+    ac=new C();out=ac.createGain();out.gain.value=0.32;
+    const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=6000;out.connect(lp);lp.connect(ac.destination);
+    nbuf=ac.createBuffer(1,ac.sampleRate*0.6|0,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
+   if(ac.state==='suspended'){const r=ac.resume();if(r&&r.catch)r.catch(()=>{});}return ac;}catch(e){dead=true;return null;}}
+ // 正弦/三角音：f0→f1 指數滑音，短 attack + 指數衰減
+ function tone(c,t,f0,f1,dur,vol=0.3,type='sine'){const o=c.createOscillator(),g=c.createGain();o.type=type;
+  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(0.02,dur/4));g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+0.02);}
+ // 濾波噪聲：type lowpass/bandpass/highpass，可選頻率滑動
+ function noise(c,t,dur,f0,f1,vol=0.3,type='bandpass',q=1.2){const n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  n.buffer=nbuf;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(0.03,dur/3));g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  n.connect(f);f.connect(g);g.connect(out);n.start(t,Math.random()*0.2);n.stop(t+dur+0.02);}
+ const S={
+  chew:(c,t)=>{noise(c,t,0.07,700,400,0.5,'lowpass',0.8);noise(c,t+0.11,0.06,800,450,0.4,'lowpass',0.8);tone(c,t,170,110,0.06,0.12);},
+  lap:(c,t)=>{tone(c,t,600,1500,0.09,0.2);noise(c,t,0.05,2500,1800,0.06);},
+  bounce:(c,t)=>tone(c,t,330,180,0.16,0.28),
+  boop:(c,t)=>tone(c,t,420,300,0.1,0.2,'triangle'),
+  boing:(c,t)=>{tone(c,t,220,520,0.22,0.2,'triangle');},
+  whee:(c,t)=>tone(c,t,500,1100,0.35,0.12,'triangle'),
+  pop:(c,t)=>{tone(c,t,1400,500,0.06,0.18);},
+  bubble:(c,t)=>{for(let i=0;i<3;i++)tone(c,t+i*0.07+Math.random()*0.03,1100+Math.random()*900,2200+Math.random()*600,0.06,0.1);},
+  shower:(c,t)=>noise(c,t,0.75,3500,2200,0.16,'highpass',0.5),
+  shake:(c,t)=>{for(let i=0;i<5;i++)noise(c,t+i*0.07,0.07,1600,900,0.22,'bandpass',1.5);},
+  fluff:(c,t)=>tone(c,t,260,400,0.18,0.18,'triangle'),
+  burp:(c,t)=>{tone(c,t,150,85,0.22,0.22,'triangle');noise(c,t,0.18,300,160,0.12,'lowpass');},
+  snore:(c,t)=>{noise(c,t,0.9,260,140,0.16,'lowpass',2);tone(c,t,95,75,0.9,0.08);},
+  slide:(c,t)=>noise(c,t,0.32,500,1400,0.08,'bandpass',0.8),
+  heart:(c,t)=>[523,659,784,1047].forEach((f,i)=>tone(c,t+i*0.085,f,f,0.28,0.11)),
+  sparkle:(c,t)=>[1047,1319,1568,2093].forEach((f,i)=>tone(c,t+i*0.06,f,f*1.01,0.22,0.07)),
+  lullaby:(c,t)=>[392,330,262].forEach((f,i)=>tone(c,t+i*0.32,f,f,0.6,0.08)),
+ };
+ return{unlock(){ctx();},play(name,delay=0){try{const c=ctx();if(!c||!S[name]||c.state==='closed')return;S[name](c,c.currentTime+0.01+delay);}catch(e){}},
+  suspend(){try{if(ac&&ac.state==='running')ac.suspend();}catch(e){}}};})();
+['pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>Sfx.unlock(),{capture:true,passive:true}));
+function syncMute(){const b=document.getElementById('muteBtn');if(b){b.textContent=s.muted?'🔇':'🔊';
+ b.setAttribute('aria-label',s.muted?'音效已關閉，點一下開啟':'音效已開啟，點一下關閉');b.title=s.muted?'開啟音效':'關閉音效';}}
+function toggleMute(){s.muted=!s.muted;save();syncMute();if(s.muted)Sfx.suspend();else{Sfx.unlock();Sfx.play('pop');}}
+const reducedMotion=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(_){return false;}};
+// 小劇場：Pet3D 依劇本回呼 cue（名稱 + 螢幕座標），這裡負責對白、粒子與音效
+function startShow(kind,endLine,feast){
+ try{startShowInner(kind,endLine,feast);}
+ catch(err){console.error('[圓圓] startShow',err);
+  try{const id=++showId;setBusy(true);
+   fallbackShow(kind,endLine,feast,reducedMotion(),id,()=>{setBusy(false);});}
+  catch(e2){console.error('[圓圓] fallback',e2);setBusy(false);say(endLine);
+   toast('互動出了點問題 🙏\n（'+(err&&err.message?err.message:err)+'）',7000);}}}
+function startShowInner(kind,endLine,feast){
+ const id=++showId,red=reducedMotion(),P=window.Pet3D;
+ window.__showState={kind:kind,mode:'pending',t:Date.now()};
+ const done=()=>{if(id!==showId)return;clearTimeout(busyTimer);setBusy(false);
+  if(window.__showState&&window.__showState.kind===kind)window.__showState.mode='done';};
+ setBusy(true);clearTimeout(busyTimer);
+ const try3d=()=>{
+  let ms=0;
+  try{ms=P.action(kind,{reduced:red,onCue:(c,info)=>{if(id!==showId)return;
+    if(c==='end'){done();return;}showCue(kind,c,info||{},endLine,red,feast);}});}catch(e){console.warn('[圓圓]',e);ms=0;}
+  if(!ms)return false;
+  window.__showState.mode='3d';
+  // 保險：cue 沒回來也會解鎖（慢機若 Pet3D 仍在演，最多再等 3 次）
+  let tries=0;const safety=()=>{if(id!==showId)return;
+   if(P.busy&&P.busy()&&++tries<=3){busyTimer=setTimeout(safety,1500);return;}say(endLine);done();};
+  busyTimer=setTimeout(safety,ms+1500);
+  return true;};
+ if(P&&P.ok){if(try3d())return;
+  // 3D 忙碌或被拒：短暫重試一次，仍不行就走 2D 劇場，絕不無反應
+  busyTimer=setTimeout(()=>{if(id!==showId)return;if(!try3d())fallbackShow(kind,endLine,feast,red,id,done);},700);return;}
+ // 模型還沒載入完（慢機/預覽 webview 常見）：等它到了再演，不要直接跳過劇場
+ const err0=window.__yuanyuan&&window.__yuanyuan.error;
+ if(!err0){toast('🐾 圓圓還在跑來，到了馬上開始喔…',6000);window.__showState.mode='waiting-model';}
+ let waited=0;
+ const wait=()=>{if(id!==showId)return;
+  if(P&&P.ok){toast('圓圓到啦！',1400);if(!try3d())fallbackShow(kind,endLine,feast,red,id,done);return;}
+  const err=window.__yuanyuan&&window.__yuanyuan.error;
+  if(err||waited>=20000){ // 3D 載入失敗或等太久：2D 粒子劇場 + 明確提示
+   toast('3D 圓圓暫時躲起來了，先用粒子陪你玩 🐶',4200);
+   fallbackShow(kind,endLine,feast,red,id,done);return;}
+  waited+=250;busyTimer=setTimeout(wait,250);};
+ wait();
+}
+// 2D 備援劇場：3D 不可用時用對白+粒子把互動演完，保證畫面有反應
+function fallbackShow(kind,endLine,feast,red,id,done){
+ window.__showState.mode='2d-fallback';
+ const SEQ={feed:['slide','peck','peck','peck','full','burp'],
+  water:['slide','lap','lap','lap','shake','happy'],
+  play:['bounce','nudge','spin','catch'],
+  clean:['bubble','bubble','shower','pop','sparkle'],
+  sleep:['night','zzz','zzz','day','wake']};
+ const ICON={feed:'🍙',water:'💧',play:'🎾',clean:'🫧',sleep:'🌙'};
+ const seq=SEQ[kind]||['happy'],step=red?260:480;
+ const h=headXY(0.72);emit(ICON[kind]||'💗',h.x,h.y-30,1,{spread:6,rise:16,life:seq.length*step,g:0});
+ seq.forEach((c,i)=>setTimeout(()=>{if(id!==showId)return;
+  try{showCue(kind,c,{},endLine,red,feast);}catch(e){console.warn('[圓圓]',e);}},i*step));
+ busyTimer=setTimeout(()=>{if(id!==showId)return;
+  document.getElementById('night').classList.remove('on');done();},seq.length*step+500);
+}
+function showCue(kind,c,info,endLine,red,feast){
+ try{showCueInner(kind,c,info,endLine,red,feast);}catch(e){console.warn('[圓圓] cue',c,e);}}
+function showCueInner(kind,c,info,endLine,red,feast){
+ const h=info.head||headXY(0.72),p=info.prop||h,k=red?0.5:1,N=n=>Math.max(1,Math.round(n*k));
+ const mid=MID[kind]&&MID[kind][c];if(mid)say(mid);
+ switch(c){
+  case 'slide':Sfx.play('slide');break;
+  case 'peck':Sfx.play('chew');emit('',p.x,p.y-8,N(4),{dot:'#9a5b2e',spread:34,rise:26,g:120,vx:70,life:600});
+   if(feast)emit('🍰',p.x,p.y-30,1,{spread:10,rise:30,life:700});break;
+  case 'full':say(endLine);break;
+  case 'burp':Sfx.play('burp');Sfx.play('heart',0.25);emit('💗',h.x+18,h.y-6,N(3),{spread:30,life:1300,stagger:120});break;
+  case 'lap':Sfx.play('lap');emit('',p.x,p.y-8,N(3),{dot:'#5cc0ff',spread:30,rise:40,g:160,vx:60,life:550});break;
+  case 'shake':Sfx.play('shake');emit('💧',h.x,h.y,N(kind==='clean'?12:9),{spread:60,rise:30,g:90,vx:260,life:900,stagger:15});break;
+  case 'happy':if(kind==='water'||kind==='play'){say(endLine);}Sfx.play('heart');burst(h.x,h.y-10,N(5));break;
+  case 'bounce':Sfx.play('bounce');break;
+  case 'nudge':Sfx.play('boop');break;
+  case 'spin':Sfx.play('whee');emit('⭐',h.x,h.y,N(5),{spread:110,rise:50,life:900,stagger:40});emit('💦',h.x+40,h.y-10,1,{spread:10,rise:30,life:800});break;
+  case 'pounce':Sfx.play('boing');break;
+  case 'catch':Sfx.play('pop');emit('✨',p.x,p.y,N(5),{spread:50,rise:40,life:800,stagger:30});burst(h.x,h.y-10,N(3));break;
+  case 'bubble':Sfx.play('bubble');emit('',h.x,h.y+40,N(4),{ring:'rgba(120,190,255,.8)',spread:140,rise:70,life:1300,stagger:60});break;
+  case 'shower':Sfx.play('shower');emit('💧',h.x,h.y-110,N(16),{spread:150,rise:-150,life:900,stagger:35});break;
+  case 'pop':Sfx.play('pop');break;
+  case 'fluff':Sfx.play('fluff');break;
+  case 'sparkle':say(endLine);Sfx.play('sparkle');emit('✨',h.x,h.y+10,N(8),{spread:150,rise:50,life:1100,stagger:40});burst(h.x,h.y-10,N(3));break;
+  case 'night':document.getElementById('night').classList.add('on');Sfx.play('lullaby');break;
+  case 'zzz':Sfx.play('snore');emit('💤',h.x+34,h.y-10,1,{spread:10,rise:60,life:1700,vx:40});break;
+  case 'day':document.getElementById('night').classList.remove('on');break;
+  case 'wake':say(endLine);Sfx.play('sparkle');emit('✨',h.x,h.y,N(6),{spread:120,rise:50,life:1000,stagger:40});burst(h.x,h.y-10,N(3));break;
+ }}
+function petAct(a,id){const P=window.Pet3D;
+ if(P&&P.ok){try{P.action(a);}catch(e){console.warn('[圓圓]',e);}}
+ const h=headXY(0.75);
+ if(a==='habit'){burst(h.x,h.y,6);Sfx.play('heart');
+  if(id==='water')emit('💧',h.x,h.y-20,6,{spread:120,rise:-40,life:900,stagger:50});}}
+// 指標互動：拖曳旋轉/傾斜、撫摸累積、點戳、雙擊轉圈（滑鼠與觸控共用 pointer events）
+const POKE=['嘿嘿，好癢！','戳到我了！汪！','再戳一下嘛～','我跳起來了！','最喜歡家人陪我玩了！','圓圓的毛毛蓬蓬的對吧？'];
+let pd=null,lastTap={t:0,x:0,y:0};
+petCv.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:Date.now(),moved:0};try{petCv.setPointerCapture(e.pointerId);}catch(_){}});
+petCv.addEventListener('pointermove',e=>{if(!pd)return;
+ const dx=e.clientX-pd.x,dy=e.clientY-pd.y;pd.moved+=Math.abs(dx)+Math.abs(dy);
+ if(pd.moved>6){if(window.Pet3D&&Pet3D.ok)Pet3D.drag(dx,dy);
+  petMeter+=Math.abs(dx)+Math.abs(dy);
+  if(petMeter>260){petMeter=0;if(window.Pet3D&&Pet3D.ok)Pet3D.cuddle();
+   const r=petCv.getBoundingClientRect();burst(e.clientX-r.left,e.clientY-r.top,3);
+   s.happy=clamp(s.happy+1);render(me().name+'摸摸我，好舒服～圓圓最喜歡被摸頭了');}}
+ pd.x=e.clientX;pd.y=e.clientY;});
+function endPointer(e){if(!pd)return;
+ const quick=Date.now()-pd.t<320&&pd.moved<9;pd=null;if(window.Pet3D)Pet3D.release();
+ if(quick&&e.type==='pointerup'){
+  // 自製雙擊偵測（觸控裝置不一定會發 dblclick）
+  const now=Date.now(),dbl=now-lastTap.t<330&&Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<40;
+  lastTap=dbl?{t:0,x:0,y:0}:{t:now,x:e.clientX,y:e.clientY};
+  if(dbl){spinPet();return;}
+  const r=petCv.getBoundingClientRect();
+  if(window.Pet3D&&Pet3D.ok)Pet3D.poke(e.clientX-r.left,e.clientY-r.top); // 傳點擊位置：圓圓眼睛看向那邊
+  burst(e.clientX-r.left,e.clientY-r.top,5);
+  s.happy=clamp(s.happy+2);s.xp+=1;
+  const key=today()+':'+s.me;
+  if(!lastPokeDiary[key]){lastPokeDiary[key]=true;diary(me().name+'戳了戳我，我跳起來了！');}
+  render(POKE[Math.floor(Math.random()*POKE.length)]);}}
+petCv.addEventListener('pointerup',endPointer);
+petCv.addEventListener('pointercancel',endPointer);
+function spinPet(){if(window.Pet3D&&Pet3D.ok)Pet3D.spin();
+ const h=headXY(0.85);burst(h.x,h.y,5);render('轉圈圈！圓圓變成蓬蓬毛球了～');}
+petCv.addEventListener('dblclick',e=>e.preventDefault());
+// 啟動 3D：載入中提示 / 失敗 fallback（其他功能照常）
+(function boot3d(){
+ const status=(st,msg)=>{
+  if(st==='ok'){loadingEl.className='loading hide';syncPet();}
+  else if(st==='slow'){loadingEl.innerHTML='<span>🐾</span>圓圓還在路上…<br><small>裝置較慢，請再等一下；照顧與打卡可以先用。</small>';}
+  else if(st==='error'){loadingEl.className='loading err';
+   loadingEl.innerHTML='<span>🐶</span>圓圓暫時躲起來了（3D 顯示失敗）<br><small>照顧、打卡、日記等功能都還能正常使用。</small>';
+   toast('3D 顯示失敗，照顧互動會改用粒子演出 🐶',5200);}};
+ try{
+  const b64=(document.getElementById('glb-b64').textContent||'').replace(/\s+/g,'');
+  if(!window.Pet3D)throw new Error('3D 模組未載入');
+  if(!b64||b64.length<100)throw new Error('找不到內嵌模型資料');
+  Pet3D.init(petCv,b64,status);
+ }catch(err){window.__yuanyuan=window.__yuanyuan||{loaded:false,setYaw(){},getYaw(){return 0;}};
+  window.__yuanyuan.error=String(err&&err.message||err);console.warn('[圓圓]',err);status('error');}
+})();
+fit2d();requestAnimationFrame(fxLoop);
+render(s.xp>0?'你們回來啦！我有想大家喔。':null);
+setInterval(()=>render(),60000);
+/* ===== LIFF 殼：LINE 身分 + 邀請分享（全部防呆；失敗一律走示範模式，不影響 3D 與既有功能） ===== */
+const LIFF_ID_EFF=(()=>{try{const q=new URLSearchParams(location.search).get('liffId');
+ if(q&&/^[0-9]+-[A-Za-z0-9]+$/.test(q))return q;}catch(_){}return String(LIFF_ID||'').trim();})();
+const INVITE_CODE='YUAN-2026';
+const liffShell=window.__liffShell={mode:'demo',profile:null,settled:false,reason:'',liffId:LIFF_ID_EFF||null};
+// LINE 名稱/頭像只在執行期覆寫 MEMBERS[0]，不寫進存檔結構
+function cleanName(n){const t=Array.from(String(n||'').replace(/[<>&"'`\u0000-\u001f\u007f]/g,'').trim()).slice(0,20).join('');return t||'我';}
+function cleanUrl(u){return typeof u==='string'&&/^https:\/\/[^\s"'<>`]+$/.test(u)?u:'';}
+function avatarFail(){if(MEMBERS[0].avatar){MEMBERS[0].avatar='';render();}}
+function setModeTag(st){const tag=document.getElementById('modeTag'),note=document.getElementById('modeNote');
+ const txt=st==='line'?'LINE 模式 · '+MEMBERS[0].name:st==='pending'?'連接 LINE 中…':'示範模式（未連接 LINE）';
+ if(tag){tag.textContent=txt;tag.className='modetag'+(st==='line'?' line':'');}
+ if(note)note.textContent=st==='line'?'LINE 模式：已用你的 LINE 名稱登入（尚無雲端同步）':txt;}
+function enterDemo(reason){if(liffShell.mode==='line')return;
+ liffShell.reason=reason;liffShell.settled=true;setModeTag('demo');
+ if(reason!=='no-liff-id')console.info('[LIFF] 示範模式：',reason);}
+function enterLine(p){if(liffShell.mode==='line')return;
+ const name=cleanName(p.displayName),pic=cleanUrl(p.pictureUrl);
+ Object.assign(MEMBERS[0],{name,avatar:pic,role:'我 · LINE',line:true});
+ liffShell.mode='line';liffShell.settled=true;liffShell.reason='';
+ liffShell.profile={displayName:name,userId:p.userId||'',pictureUrl:pic};
+ s.me='an'; // LINE 使用者本人就是「我」
+ setModeTag('line');render(name+'，你來啦！我有想你喔。');}
+function waitLiffSdk(){return new Promise(res=>{
+ if(window.liff&&typeof window.liff.init==='function')return res(true);
+ if(window.__liffSdk==='error')return res(false);
+ const el=document.getElementById('liff-sdk');if(!el)return res(false);
+ el.addEventListener('load',()=>res(!!(window.liff&&window.liff.init)));el.addEventListener('error',()=>res(false));});}
+async function bootLiff(){
+ if(!LIFF_ID_EFF){enterDemo('no-liff-id');return;}
+ setModeTag('pending');
+ const timer=setTimeout(()=>{if(!liffShell.settled)enterDemo('timeout');},LIFF_INIT_TIMEOUT_MS);
+ let step='sdk-unavailable';
+ try{
+  if(!await waitLiffSdk())throw new Error(step);
+  step='init-failed';await window.liff.init({liffId:LIFF_ID_EFF});
+  step='not-in-client';if(!window.liff.isInClient())throw new Error(step);
+  step='profile-failed';const p=await window.liff.getProfile();
+  if(!p||!p.displayName)throw new Error(step);
+  enterLine(p);
+ }catch(e){liffShell.error=String(e&&e.message||e);enterDemo(step);}
+ finally{clearTimeout(timer);}}
+setTimeout(()=>{try{bootLiff().catch(e=>enterDemo('error:'+e));}catch(e){enterDemo('error:'+e);}},0);
+// 邀請家人：LINE 模式用 shareTargetPicker；否則複製到剪貼簿；都不行就顯示文字讓使用者手動複製
+function inviteLink(){return String(LIFF_URL||'').trim()||(LIFF_ID_EFF?'https://liff.line.me/'+LIFF_ID_EFF:'');}
+function inviteText(){const link=inviteLink();
+ return '🐾 '+me().name+'邀請你一起養「圓圓」！\n'
+  +'圓圓是一隻可愛的博美狗狗，全家人可以一起餵她、陪她玩，\n也順便提醒自己喝水、散步、早點睡。\n\n'
+  +(link?'👉 點這裡打開：'+link+'\n':'')
+  +'🔑 邀請碼：'+INVITE_CODE+'\n'
+  +(link?'':'（連結還在準備中，請先記下邀請碼，之後打開圓圓輸入就能加入）\n')
+  +'\n有空來看看圓圓，她會很開心喔！';}
+async function copyText(t){
+ try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true;}}catch(_){}
+ try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');
+  ta.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';
+  document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,t.length);
+  const ok=document.execCommand('copy');ta.remove();return !!ok;}catch(_){return false;}}
+let inviting=false;
+async function invite(){if(inviting)return;inviting=true;
+ try{const text=inviteText();let prefix='';
+  if(liffShell.mode==='line'&&window.liff){let can=false;
+   try{can=window.liff.isApiAvailable('shareTargetPicker');}catch(_){}
+   if(can){try{const res=await window.liff.shareTargetPicker([{type:'text',text}]);
+     if(res){diary(me().name+'用 LINE 邀請家人一起來養我！');render('邀請送出去了！好期待新家人來陪我玩～🐾');}
+     else render('沒關係，想邀請家人的時候再按一次就好～');
+     return;}catch(e){console.warn('[LIFF] shareTargetPicker 失敗',e);prefix='LINE 分享沒有成功，改用複製的方式：';}}}
+  if(await copyText(text))render(prefix+'邀請文字複製好了，貼到 LINE 家庭群組吧！');
+  else render('請長按下面的文字複製，再貼到 LINE 家庭群組：\n\n'+text);
+ }catch(e){console.warn('[邀請]',e);render('把邀請碼 '+INVITE_CODE+' 傳給家人，他們就能一起養我了！');}
+ finally{inviting=false;}}
+</script></body></html>
