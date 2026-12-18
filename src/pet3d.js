@@ -11,11 +11,12 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 const TAU = Math.PI * 2;
 const PITCH_BASE = 0.04, PITCH_MIN = -0.3, PITCH_MAX = 0.35;
 const GRAV = 9.5; // 以「模型高度/秒²」為單位
-const hook = (window.__yuanyuan = { loaded: false, error: null, setYaw() {}, getYaw() { return 0; } });
+const hook = (window.__yuanyuan = { loaded: false, error: null, setYaw() {}, getYaw() { return 0; }, species: 'pomeranian', loadCount: {} });
 
 const P = {
   ok: false,
-  init, drag, release, poke, cuddle, spin, action, setLook, screenPos, busy: () => !!th,
+  init, drag, release, poke, cuddle, spin, action, setLook, screenPos, busy: () => !!th, setName,
+  setSpecies, species: () => curSp, cached: (sp) => !!RIGS[sp],
 };
 window.Pet3D = P;
 
@@ -28,7 +29,23 @@ const tmpV = new Vector3();
 // 照顧小劇場：th = 進行中的劇場；pr = 預先建立、平時隱藏的 3D 道具；offX/offZ = 圓圓在舞台上的位移
 let th = null, pr = null, offX = 0, offZ = 0;
 
-function init(canvas, b64, status) {
+// ===== 多物種（v6.4-pets） =====
+// 每隻寵物一個 rig（模型 Group + 配件 + 臉部/吊牌狀態），載入一次後快取，切換只換掉 poseG 底下的 model（同一幀，不閃爍）。
+// size：相對博美的大小（所有 GLB 由同一套 common.py 建模、原始單位一致 → 以博美全高正規化成 1 再乘 size）
+// hat：草帽在 GLB 原始座標的位置（頭頂 Fur 頂端為基準）與縮放；ears=耳朵穿過帽簷（「有耳洞的小草帽」）
+// tagGlyph：GLB Tag_Char 代表的字（博美是「圓」字；其他物種是愛心圖樣 → 一律用 canvas 寫名字首字）
+const SPECIES = {
+  pomeranian: { size: 1, legacyHat: true, tagGlyph: '圓', furLift: 0.35 },
+  fox: { size: 0.95, hat: { dx: 0, dy: 0.005, dz: -0.01, rx: 0.08, rz: 0.1, sc: 0.8 }, furLift: 0.08 },
+  hamster: { size: 0.86, hat: { dx: 0, dy: -0.025, dz: -0.01, rx: 0.1, rz: 0.12, sc: 0.85 }, furLift: 0.1 },
+  rabbit: { size: 0.9, hat: { dx: -0.05, dy: -0.02, dz: -0.01, rx: 0.08, rz: 0.2, sc: 0.78 }, furLift: 0.05 },
+  cat: { size: 0.95, hat: { dx: 0, dy: 0.005, dz: -0.01, rx: 0.08, rz: 0.12, sc: 0.8 }, furLift: 0.08 },
+};
+const POM_H = 0.894; // 博美 lite GLB 全高（原始單位）
+const RIGS = {}, loading = {};
+let curSp = 'pomeranian', rigH = 1, swapReq = 0;
+
+function init(canvas, b64, status, opts = {}) {
   canvasEl = canvas; onStatus = status || onStatus;
   hook.setYaw = (deg) => { yaw = MathUtils.degToRad(deg); yawV = 0; };
   hook.getYaw = () => { const d = MathUtils.radToDeg(yaw) % 360; return d < 0 ? d + 360 : d; };
@@ -70,8 +87,17 @@ function init(canvas, b64, status) {
     } catch (e) { return fail('模型資料解碼失敗', e); }
     try {
       new GLTFLoader().parse(buf, '', (gltf) => {
-        try { setupModel(gltf.scene); } catch (e) { return fail('模型初始化失敗', e); }
-        P.ok = true; hook.loaded = true; hook.error = null; onStatus('ok');
+        try { RIGS.pomeranian = buildRig(gltf.scene, 'pomeranian'); } catch (e) { return fail('模型初始化失敗', e); }
+        const ready = (sp, why) => {
+          activateRig(RIGS[sp]);
+          P.ok = true; hook.loaded = true; hook.error = null; onStatus('ok');
+          if (why) onStatus('species-fail', why);
+        };
+        // 存檔的目前寵物不是博美：先載入那隻再一起顯示（不先閃一下博美）；失敗就留在博美（內嵌、離線保底）
+        const sp0 = opts.species;
+        if (sp0 && sp0 !== 'pomeranian' && SPECIES[sp0] && opts.url) {
+          loadRig(sp0, opts.url).then(() => ready(sp0), (e) => ready('pomeranian', String((e && e.message) || e)));
+        } else ready('pomeranian');
       }, (e) => fail('模型解析失敗', e));
     } catch (e) { fail('模型解析失敗', e); }
   }, 30);
@@ -107,23 +133,110 @@ function makeShadow(rx, rz) {
   return m;
 }
 
-function setupModel(gscene) {
+// 外部 GLB：XHR（file:// 在 --allow-file-access-from-files 下可讀；fetch 不支援 file://）；同一隻同時只載一次
+function loadRig(sp, url) {
+  if (RIGS[sp]) return Promise.resolve(RIGS[sp]);
+  if (loading[sp]) return loading[sp];
+  hook.loadCount[sp] = (hook.loadCount[sp] || 0) + 1;
+  const p = new Promise((res, rej) => {
+    let x;
+    try {
+      x = new XMLHttpRequest(); x.open('GET', url, true); x.responseType = 'arraybuffer'; x.timeout = 45000;
+    } catch (e) { rej(e); return; }
+    x.onload = () => {
+      const buf = x.response;
+      if (!((x.status === 200 || x.status === 0) && buf && buf.byteLength > 1000)) { rej(new Error('載入失敗 HTTP ' + x.status)); return; }
+      try {
+        new GLTFLoader().parse(buf, '', (gltf) => {
+          try { RIGS[sp] = buildRig(gltf.scene, sp); res(RIGS[sp]); } catch (e) { rej(e); }
+        }, (e) => rej(e || new Error('模型解析失敗')));
+      } catch (e) { rej(e); }
+    };
+    x.onerror = () => rej(new Error('網路錯誤'));
+    x.ontimeout = () => rej(new Error('逾時'));
+    try { x.send(); } catch (e) { rej(e); }
+  });
+  loading[sp] = p;
+  const clear = () => { delete loading[sp]; };
+  p.then(clear, clear);
+  return p;
+}
+// 切換寵物：已快取 → 立刻換；否則載入完成才換（載入中維持原寵物）。回傳 Promise<{ok, species, cached}>，失敗 reject。
+function setSpecies(sp, url) {
+  if (!SPECIES[sp]) return Promise.reject(new Error('未知寵物 ' + sp));
+  if (!P.ok) return Promise.reject(new Error('3D 尚未就緒'));
+  const id = ++swapReq;
+  if (sp === curSp) return Promise.resolve({ ok: true, species: sp, cached: true });
+  const cached = !!RIGS[sp];
+  return loadRig(sp, url).then((r) => {
+    if (id !== swapReq) return { ok: false, stale: true, species: sp };
+    activateRig(r); hop(1.5); squash = 0.18;
+    return { ok: true, species: sp, cached };
+  });
+}
+function activateRig(r) {
+  if (!r) return;
+  if (model && model !== r.model) poseG.remove(model);
+  model = r.model; hat = r.hat; scarf = r.scarf; furMats = r.furMats; rigH = r.h; curSp = r.sp;
+  FACE = r.face; TAG = r.tag;
+  // 臉部狀態重置（新寵物從睜眼、正視開始）
+  FACE.blinks = []; FACE.squint = null; FACE.gaze = null; FACE.gx = 0; FACE.gy = 0;
+  if (FACE.act && !FACE.frozen) FACE.act = null;
+  if (!model.parent) poseG.add(model);
+  if (TAG.ok && TAG.name !== lastName) setName(lastName);
+  applyLook(); resize();
+  hook.species = curSp;
+  // 驗證用：目前模型投影到畫面上的框（CSS px，相對 canvas）→ 檢查整隻都在舞台內
+  hook.modelBox = () => {
+    if (!model) return null;
+    scene.updateMatrixWorld(true);
+    // 只算看得到的 mesh（隱藏的舌頭/口腔/配件不算），投影實際頂點（每 3 個取 1）→ 畫面上的真實輪廓框
+    const r = canvasEl.getBoundingClientRect();
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    model.traverseVisible((o) => {
+      const pos = o.isMesh && o.geometry && o.geometry.attributes.position;
+      if (!pos) return;
+      for (let i = 0; i < pos.count; i += 3) {
+        tmpV.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).project(camera);
+        const x = (tmpV.x + 1) / 2 * r.width, y = (1 - tmpV.y) / 2 * r.height;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    });
+    if (x0 > x1) return null;
+    return { x0: Math.round(x0), y0: Math.round(y0), x1: Math.round(x1), y1: Math.round(y1), w: Math.round(r.width), h: Math.round(r.height), species: curSp, h3d: +rigH.toFixed(3) };
+  };
+}
+const newFace = () => ({
+  ok: false, eyes: [], mouth: null, tongue: null, hole: null,
+  open: 1, blinks: [], nextBlink: 2, nextMouth: 7, nextGaze: 5,
+  squint: null, act: null, lastAct: '', gate: 1,
+  gx: 0, gy: 0, gaze: null, frozen: null, err: null,
+});
+const newTag = () => ({ ok: false, name: '', ch: null, plane: null, canvas: null, tex: null, glyph: '', fixed: '圓' });
+
+function buildRig(gscene, sp) {
+  const spec = SPECIES[sp] || SPECIES.pomeranian;
   gscene.updateMatrixWorld(true);
   const box = new Box3().setFromObject(gscene), size = box.getSize(new Vector3());
-  const s = 1 / size.y; // 正規化成高度 1
+  // 博美：正規化成高度 1（與 v6.3 完全相同）；其他物種：與博美同比例 × size（頭身大小一致，耳朵高的就高一點）
+  const s = sp === 'pomeranian' ? 1 / size.y : spec.size / POM_H;
   const collar = gscene.getObjectByName('Collar');
   const cb = collar ? new Box3().setFromObject(collar) : null; // 原始座標
-  model = new Group(); model.add(gscene);
+  const fur = gscene.getObjectByName('Fur_Main') || gscene.getObjectByName('Pom_Fur');
+  const fb = fur ? new Box3().setFromObject(fur) : box;
+  const model = new Group(); model.add(gscene);
+  const furMats = [];
   gscene.scale.setScalar(s);
   // 以身體（不含尾巴）中心當旋轉軸：x 置中，z 取前後中點偏前
-  const cx = (box.min.x + box.max.x) / 2, cz = box.min.z * 0.35 + box.max.z * 0.65;
+  // 其他物種的尾巴長在側邊（bbox 不對稱）→ 用身體 Fur_Main 置中，旋轉軸同博美（臉前緣往後約 0.34）
+  const cx = sp === 'pomeranian' ? (box.min.x + box.max.x) / 2 : (fb.min.x + fb.max.x) / 2;
+  const cz = sp === 'pomeranian' ? box.min.z * 0.35 + box.max.z * 0.65 : fb.max.z - 0.34;
   gscene.position.set(-cx * s, -box.min.y * s, -cz * s);
-  poseG.add(model);
 
   gscene.traverse((o) => {
     if (!o.isMesh) return;
     const m = o.material; const n = (m.name || '');
-    if (n.startsWith('Fur')) { m.color.lerp(new Color(1, 0.97, 0.93), 0.35); m.roughness = 0.9; if (m.sheen !== undefined) m.sheen = 0.5; m.userData.orig = m.color.clone(); furMats.push(m); }
+    if (n.startsWith('Fur') && !m.userData.orig) { m.color.lerp(new Color(1, 0.97, 0.93), spec.furLift); m.roughness = 0.9; if (m.sheen !== undefined) m.sheen = 0.5; m.userData.orig = m.color.clone(); furMats.push(m); }
     if (n === 'Tag_Gold') { m.metalness = 0.35; m.roughness = 0.35; }
     if (n === 'Blush') { m.transparent = true; m.opacity = 0.55; m.depthWrite = false; o.renderOrder = 2; }
     if (n === 'Bow_Pink') m.roughness = 0.55;
@@ -131,15 +244,83 @@ function setupModel(gscene) {
 
   // 以 GLB 的 bbox / 項圈 bbox 定位配件；掛在 model 底下，跟著旋轉/彈跳/擠壓
   const toM = (v) => new Vector3((v.x - cx) * s, (v.y - box.min.y) * s, (v.z - cz) * s); // 原始座標 → model 座標
-  hat = buildHat(); hat.position.set(0.0, 0.95, 0.01); hat.rotation.set(0.1, 0, 0.12); hat.scale.setScalar(0.85); model.add(hat);
+  const hat = buildHat();
+  if (spec.legacyHat) { hat.position.set(0.0, 0.95, 0.01); hat.rotation.set(0.1, 0, 0.12); hat.scale.setScalar(0.85); }
+  else {
+    // 頭頂（Fur 頂端）往下一點；帽子跟著寵物大小縮放；耳朵從帽簷穿出（有耳洞的小草帽）
+    const H = spec.hat, top = toM(new Vector3(cx + H.dx, fb.max.y + H.dy, 0.04 + H.dz));
+    hat.position.copy(top); hat.rotation.set(H.rx, 0, H.rz); hat.scale.setScalar(H.sc * spec.size);
+  }
+  model.add(hat);
   let neckY = 0.36, neckR = 0.28, neckZ = 0;
   if (cb) {
     const c = toM(cb.getCenter(new Vector3())), sz = cb.getSize(new Vector3());
     neckY = c.y + 0.02; neckZ = c.z; neckR = Math.max(sz.x, sz.z) * s / 2 + 0.03;
   }
-  scarf = buildScarf(neckR); scarf.position.set(0, neckY, neckZ); model.add(scarf);
-  applyLook();
+  const scarf = buildScarf(neckR); scarf.position.set(0, neckY, neckZ); model.add(scarf);
+  // 臉部/吊牌：setupFace/setupTag 寫入全域 FACE/TAG → 暫時換成這隻的新狀態，建完再還原（切換時由 activateRig 換上）
+  const pf = FACE, pt = TAG;
+  FACE = newFace(); TAG = newTag(); TAG.fixed = spec.tagGlyph || ''; TAG.name = lastName;
   try { setupFace(gscene); } catch (e) { FACE.ok = false; console.warn('[圓圓] face setup', e); }
+  try { setupTag(gscene); } catch (e) { TAG.ok = false; console.warn('[圓圓] tag setup', e); }
+  const rig = { sp, model, hat, scarf, furMats, face: FACE, tag: TAG, h: size.y * s };
+  FACE = pf; TAG = pt;
+  return rig;
+}
+
+// ===== 項圈金吊牌名字（v6.3-naming） =====
+// GLB 吊牌：Tag（金色圓片，局部座標 xz 半徑 1、厚度 y ±0.08，+y 面朝前）＋ Tag_Char（「圓」字 mesh，貼在 +y 面）。
+// 名字首字是「圓」→ 保留原 GLB 字；否則隱藏 Tag_Char，改在 Tag 底下掛一片 canvas 貼圖的小平面（跟著吊牌一起旋轉/劇場 pose）。
+// v6.4-pets：其他物種的 Tag_Char 是愛心圖樣（TAG.fixed=''）→ 一律寫名字首字；沒有 Tag_Char 也照常（防呆）
+let TAG = newTag();
+let tagCam = false, lastName = '';
+function setName(name) { lastName = String(name || ''); TAG.name = lastName; if (TAG.ok) { try { applyTagName(); } catch (e) { tagDisable(e); } } }
+function tagDisable(e) {
+  TAG.ok = false; console.warn('[圓圓] tag disabled', e);
+  try { if (TAG.ch) TAG.ch.visible = true; if (TAG.plane) TAG.plane.visible = false; } catch (e2) { /* ignore */ }
+}
+function setupTag(gscene) {
+  const tag = gscene.getObjectByName('Tag'), ch = gscene.getObjectByName('Tag_Char') || null;
+  if (!tag || !tag.isMesh) return; // 辨識不到：保留原樣
+  tag.geometry.computeBoundingBox();
+  const bb = tag.geometry.boundingBox, top = bb.max.y, rad = Math.min(bb.max.x, bb.max.z);
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const tex = new CanvasTexture(c); tex.colorSpace = SRGBColorSpace;
+  const mat = new MeshStandardMaterial({
+    map: tex, transparent: true, roughness: 0.5, metalness: 0, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const plane = new Mesh(new PlaneGeometry(rad * 1.5, rad * 1.5), mat);
+  plane.rotation.x = -Math.PI / 2; // 平面法線 +z → 吊牌局部 +y（正面）；字的上方 → 吊牌上緣
+  plane.position.y = top + 0.012; plane.renderOrder = 2; plane.visible = false;
+  tag.add(plane);
+  Object.assign(TAG, { ok: true, ch, plane, canvas: c, tex });
+  hook.tagState = () => ({ ok: TAG.ok, name: TAG.name, glyph: TAG.glyph, glbChar: !!(TAG.ch && TAG.ch.visible && TAG.fixed), glbMark: !!(TAG.ch && TAG.ch.visible), overlay: !!(TAG.plane && TAG.plane.visible), species: curSp });
+  hook.zoomTag = (on) => { tagCam = !!on; if (!tagCam) resize(); return tagCam; };
+  applyTagName();
+}
+function applyTagName() {
+  const g = Array.from(TAG.name.trim())[0] || '';
+  if (TAG.fixed && TAG.ch && (!g || g === TAG.fixed)) { TAG.glyph = g || TAG.fixed; TAG.ch.visible = true; TAG.plane.visible = false; return; }
+  if (!g) { TAG.glyph = ''; if (TAG.ch) TAG.ch.visible = true; TAG.plane.visible = false; return; }
+  const c = TAG.canvas, x = c.getContext('2d'), W = c.width;
+  x.clearRect(0, 0, W, W);
+  const font = (px) => `900 ${px}px "PingFang TC","Noto Sans CJK TC","Noto Serif CJK TC","Microsoft JhengHei",sans-serif`;
+  let px = 92; x.font = font(px);
+  const w = x.measureText(g).width; if (w > 96) { px = Math.floor(px * 96 / w); x.font = font(px); }
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  // 刻字感：下緣一道淺金高光 + 深棕字（與 GLB Tag_Engrave 同色系）
+  x.fillStyle = 'rgba(255,232,170,0.55)'; x.fillText(g, W / 2 + 1, W / 2 + 5);
+  x.fillStyle = '#4a2a10'; x.fillText(g, W / 2, W / 2 + 3);
+  TAG.tex.needsUpdate = true; TAG.glyph = g;
+  if (TAG.ch) TAG.ch.visible = false;
+  TAG.plane.visible = true;
+}
+function aimTagCam() {
+  if (!TAG.ok || !TAG.plane) return;
+  const a = new Vector3(); TAG.plane.getWorldPosition(a);
+  camera.position.set(a.x, a.y + 0.05, a.z + 0.42);
+  camera.lookAt(a); camera.updateProjectionMatrix();
 }
 
 function buildHat() {
@@ -197,7 +378,8 @@ function resize() {
   renderer.setSize(W, H, false);
   const aspect = W / H; camera.aspect = aspect;
   // 讓模型（高 1）約佔舞台高度 68%，腳底落在舞台約 89% 處；窄螢幕時拉遠確保旁邊的小兔子也放得下
-  const fill = look.acc === '👒' ? 0.6 : 0.68, vis = Math.max(1 / fill, 1.6 / aspect * (look.pet2 ? 1 : 0.8));
+  // v6.4-pets：較高的物種（兔耳）依模型高度 rigH 拉遠，頭頂（耳尖）留邊不切
+  const fill = look.acc === '👒' ? 0.6 : 0.68, vis = Math.max(1 / fill, rigH / 0.8, 1.6 / aspect * (look.pet2 ? 1 : 0.8));
   const fovR = MathUtils.degToRad(camera.fov), dist = vis / 2 / Math.tan(fovR / 2);
   const centerY = (0.89 - 0.5) * vis; // 地面以上，畫面中心的高度
   camera.position.set(0, centerY + dist * 0.12, dist);
@@ -533,6 +715,7 @@ function tick(now) {
   // 臉部小動作：只改眼/嘴 mesh 的局部變形，與整體 pose 分開；出錯就停用臉部，不影響 tick 與劇場
   if (FACE.ok) { try { faceTick(dt); } catch (e) { faceDisable(e); } }
   if (faceCam) { try { aimFaceCam(); } catch (e) { faceCam = false; } }
+  if (tagCam) { try { aimTagCam(); } catch (e) { tagCam = false; } }
   renderer.render(scene, camera);
 }
 
@@ -541,12 +724,7 @@ function tick(now) {
 // 以 GLB mesh 名稱辨識（Toe_* 也用 Mouth_Line 材質，所以不能靠材質），每個 mesh 以原始 position/scale 為基準做相對變形。
 const SQUINT_CUES = { feed: 'burp', water: 'happy', play: 'happy', clean: 'sparkle' };
 const MOUTH_ACTS = ['mumble', 'lick', 'yawn', 'smile'];
-const FACE = {
-  ok: false, eyes: [], mouth: null, tongue: null, hole: null,
-  open: 1, blinks: [], nextBlink: 2, nextMouth: 7, nextGaze: 5,
-  squint: null, act: null, lastAct: '', gate: 1,
-  gx: 0, gy: 0, gaze: null, frozen: null, err: null,
-};
+let FACE = newFace(); // v6.4-pets：每隻寵物各一份（activateRig 時換上）
 let faceCam = false, reducedMQ = null;
 const shiftV = new Vector3();
 try { reducedMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null; } catch (e) { reducedMQ = null; }

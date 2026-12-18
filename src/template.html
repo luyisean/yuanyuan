@@ -76,12 +76,48 @@ h1{margin:0;font-size:22px}h2{margin:0 0 10px;font-size:17px}.sub{color:#7a7390;
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .ver{display:inline-block;margin-top:4px;font-weight:700;color:#8a7f5c}
 .reset{background:none;border:0;color:#a39bb8;text-decoration:underline;cursor:pointer;font-size:12px;padding:0}
+/* v6.3-naming：寵物命名卡片（長輩友善：大字大按鈕；背景半透明、不遮死畫面） */
+.titlerow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rename{border:2px solid #eadfc8;background:#fff;border-radius:99px;padding:6px 12px;font-size:14px;font-weight:700;color:#6a4a20;cursor:pointer;white-space:nowrap}
+.rename:active{transform:scale(.96)}
+.namebox{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:max(18px,env(safe-area-inset-top)) 14px 14px;background:rgba(28,36,87,.35);overflow:auto}
+.namebox[hidden]{display:none}
+.namecard{width:100%;max-width:420px;background:#fff8ec;border-radius:24px;padding:20px 18px 18px;box-shadow:0 18px 44px rgba(0,0,0,.35);border:3px solid #ffd27a}
+.namecard h2{font-size:22px;margin:0 0 6px;line-height:1.4}
+.namecard p{margin:0 0 12px;font-size:15px;color:#6f6884;line-height:1.6}
+.namecard input{width:100%;font-size:24px;font-weight:700;padding:12px 14px;border:3px solid #ffb340;border-radius:16px;background:#fff;color:#26233a;text-align:center;outline:none}
+.namecard input:focus{border-color:#ff8a3d;box-shadow:0 0 0 4px rgba(255,179,64,.25)}
+.namecard .nhint{font-size:13px;color:#9a93ad;margin:6px 2px 10px;min-height:18px}
+.namecard .nhint.warn{color:#c0582f;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chips button{border:2px solid #eadfc8;background:#fff;border-radius:99px;padding:9px 16px;font-size:18px;font-weight:700;cursor:pointer;color:#4a2f00}
+.chips button.on{border-color:#ffb340;background:#fff3da}
+.nbtns{display:grid;gap:8px}
+.nbtns .ok{border:0;border-radius:18px;padding:16px;font-size:20px;font-weight:800;background:#ffb340;color:#4a2f00;cursor:pointer}
+.nbtns .skip{border:0;border-radius:14px;padding:12px;font-size:16px;font-weight:700;background:transparent;color:#7a7390;cursor:pointer;text-decoration:underline}
+.nbtns button:active{transform:scale(.97)}
+/* v6.4-pets：換寵物（卡片式選擇，長輩友善：字大、整張卡片可點） */
+.petsw{border-color:#ffd27a;background:#fff3da}
+.petlist{display:grid;gap:10px;margin:4px 0 14px}
+.petcard{display:grid;grid-template-columns:58px 1fr;align-items:center;gap:4px 12px;width:100%;text-align:left;border:3px solid #eadfc8;background:#fff;border-radius:20px;padding:12px 14px;min-height:84px;cursor:pointer;color:#26233a;font:inherit}
+.petcard .pe{grid-row:span 2;font-size:44px;line-height:1;text-align:center}
+.petcard b{font-size:20px;line-height:1.3}.petcard b small{font-size:15px;color:#7a7390;font-weight:700;margin-left:4px}
+.petcard .pi{font-size:15px;color:#6f6884;line-height:1.45}
+.petcard .badge{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:2px 9px;margin:4px 6px 0 0;background:#efe7ff;color:#5b4a8a}
+.petcard .badge.trial{background:#ffe9c7;color:#8a5200}.petcard .badge.cur{background:#dff3d8;color:#2c5a24}
+.petcard.on{border-color:#ffb340;background:#fff3da;box-shadow:0 0 0 3px rgba(255,179,64,.25)}
+.petcard:active{transform:scale(.98)}
+.petcard:disabled{opacity:.55;cursor:default}
+.loading.swap{inset:auto 0 34px 0;display:flex;flex-direction:row;justify-content:center}
+.loading.swap b.pill{background:rgba(255,255,255,.92);border-radius:99px;padding:8px 16px;box-shadow:0 4px 14px rgba(0,0,0,.1);font-size:16px}
+.loading.swap span{font-size:22px}
+.entry .pe{margin-right:4px}
 </style></head><body>
 <div class="wrap">
 
 <div class="card">
 <div class="modetag" id="modeTag">示範模式（未連接 LINE）</div>
-<h1>🐾 圓圓一家 · 博美篇</h1>
+<div class="titlerow"><h1>🐾 <span class="pn">圓圓</span>一家 · <span class="ps">博美</span>篇</h1><button class="rename" id="renameBtn" onclick="openNameCard(false)" aria-label="幫寵物改名字">✏️ 改名字</button></div>
 <p class="sub">家人共養 MVP 原型 v2 · 免費核心 + 裝扮內購 + 家庭方案<br>示範用：切換身分，體驗每位家人看到的同一隻寵物。</p>
 <div class="members" id="members"></div>
 <div class="invite"><code>邀請碼 YUAN-2026</code><button onclick="invite()">邀請家人</button></div>
@@ -90,14 +126,14 @@ h1{margin:0;font-size:22px}h2{margin:0 0 10px;font-size:17px}.sub{color:#7a7390;
 <div class="card">
 <div class="scenes" id="scenes"></div>
 <div class="stage" id="stage">
-<div class="bubble" id="bubble">嗨！我是圓圓，今天也要陪我喔。</div>
+<div class="bubble" id="bubble">嗨！我是<span class="pn">圓圓</span>，今天也要陪我喔。</div>
 <canvas id="sceneBg"></canvas>
 <canvas id="pet3d"></canvas>
 <div class="night" id="night" aria-hidden="true"><b style="right:22%;top:22%;font-size:30px">🌙</b><b style="left:12%;top:30%;font-size:15px">✨</b><b style="left:30%;top:46%;font-size:11px;animation-delay:.5s">⭐</b><b style="right:12%;top:52%;font-size:13px;animation-delay:.9s">✨</b><b style="left:52%;top:26%;font-size:10px;animation-delay:.3s">⭐</b></div>
 <canvas id="fx"></canvas>
-<div class="loading" id="loading"><span>🐾</span>圓圓正在跑來…</div>
+<div class="loading" id="loading"><span>🐾</span><b class="pn" style="font-weight:inherit">圓圓</b>正在跑來…</div>
 <button class="mute" id="muteBtn" onclick="toggleMute()" aria-label="音效開關">🔊</button>
-<div class="hint">拖曳旋轉 · 點一下戳她 · 慢慢摸她會撒嬌 · 點兩下轉圈</div>
+<div class="hint">拖曳旋轉 · 點一下戳<span class="pr">她</span> · 慢慢摸<span class="pr">她</span>會撒嬌 · 點兩下轉圈</div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="bars"></div>
@@ -105,12 +141,13 @@ h1{margin:0;font-size:22px}h2{margin:0 0 10px;font-size:17px}.sub{color:#7a7390;
 <button class="b-feed" onclick="act('feed')"><i>🍙</i>餵食</button><button class="b-water" onclick="act('water')"><i>💧</i>喝水</button><button class="b-play" onclick="act('play')"><i>🎾</i>玩耍</button><button class="b-clean" onclick="act('clean')"><i>🫧</i>清潔</button><button class="b-sleep" onclick="act('sleep')"><i>🌙</i>睡覺</button>
 </div>
 <div class="meta"><span id="stageName"></span><span id="xp"></span></div>
+<button class="rename petsw" id="petBtn" onclick="openPetPicker()" aria-haspopup="dialog" style="margin-top:12px;width:100%;padding:13px;font-size:18px;min-height:52px">🔄 換寵物 <small style="font-weight:400;color:#8a6a3a">博美・狐狸・倉鼠・兔子・貓咪</small></button>
 <div class="tags" id="tags"></div>
 </div>
 
 <div class="card">
 <h2>🌱 今天的健康打卡</h2>
-<p class="sub" style="margin-bottom:10px">你們照顧自己，就是在餵養圓圓。每人每天各打一次。</p>
+<p class="sub" style="margin-bottom:10px">你們照顧自己，就是在餵養<span class="pn">圓圓</span>。每人每天各打一次。</p>
 <div class="habits" id="habits"></div>
 </div>
 
@@ -133,7 +170,27 @@ h1{margin:0;font-size:22px}h2{margin:0 0 10px;font-size:17px}.sub{color:#7a7390;
 <button id="planBtn" onclick="togglePlan()">開始 14 天免費試用</button>
 </div>
 
-<p class="note"><b id="modeNote">示範模式（未連接 LINE）</b><br>原型說明：這是 LINE LIFF 殼版本，尚未接雲端同步——資料只存在這台裝置（localStorage），家人各自打開仍是各養一隻圓圓（同步功能之後接上）；目前家人共養以「切換身分」模擬。購買為示範，不會真的扣款。<button class="reset" onclick="resetAll()">重置原型</button><br><span class="ver">版本 v6.2-face（2026-12-17 眨眼版）· 若看不到「喝水」按鈕與「水分」條，代表開到舊版檔案</span></p>
+<p class="note"><b id="modeNote">示範模式（未連接 LINE）</b><br>原型說明：這是 LINE LIFF 殼版本，尚未接雲端同步——資料只存在這台裝置（localStorage），家人各自打開仍是各養一隻<span class="pn">圓圓</span>（同步功能之後接上）；目前家人共養以「切換身分」模擬。購買為示範，不會真的扣款。<button class="reset" onclick="resetAll()">重置原型</button><br><span class="ver">版本 v6.4-pets（2026-12-18 五隻寵物版）· 若看不到「喝水」按鈕與「水分」條，代表開到舊版檔案</span></p>
+</div>
+
+<div class="namebox" id="nameBox" hidden role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+<div class="namecard">
+<h2 id="nameTitle">🐾 幫你們家的寵物取個名字吧</h2>
+<p id="nameDesc">取一個全家人都喜歡叫的名字，之後也可以再改。</p>
+<input id="nameInput" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="寵物名字" value="圓圓">
+<div class="nhint" id="nameHint">1～6 個字，空白就用「圓圓」</div>
+<div class="chips" id="nameChips"></div>
+<div class="nbtns"><button class="ok" id="nameOk" onclick="confirmName()">就叫這個名字</button><button class="skip" id="nameSkip" onclick="skipName()">略過，先叫「圓圓」</button></div>
+</div>
+</div>
+
+<div class="namebox" id="petBox" hidden role="dialog" aria-modal="true" aria-labelledby="petTitle">
+<div class="namecard">
+<h2 id="petTitle">🐾 想讓誰來陪你？</h2>
+<p>每隻寵物有自己的名字和狀態，隨時可以換回來。試玩期間全部開放！</p>
+<div class="petlist" id="petList"></div>
+<div class="nbtns"><button class="skip" onclick="closePetPicker()">先不換</button></div>
+</div>
 </div>
 
 <script id="glb-b64" type="application/octet-stream">__GLB_B64__</script>
@@ -150,14 +207,71 @@ const LIFF_ID = "";
 const LIFF_URL = "";
 const LIFF_INIT_TIMEOUT_MS = 3000; // LIFF 初始化超過這個時間就先進示範模式（之後成功仍會切到 LINE 模式）
 const KEY='cheese-family-v1'; // 沿用舊 key，相容柯基版存檔
-const SAVE_VER=3; // v3：新增 thirst（水分）、counts.water、muted（音效靜音）
+const SAVE_VER=4; // v3：新增 thirst（水分）、counts.water、muted（音效靜音）；v4（v6.4-pets）：多寵物 pet + pets{物種:各自狀態}
 const MEMBERS=[
  {id:'an',name:'小安',role:'我 · 付費者',emoji:'🧑'},
  {id:'mom',name:'媽媽',role:'家人',emoji:'👩'},
  {id:'grandma',name:'阿嬤',role:'家人',emoji:'👵'},
  {id:'sis',name:'妹妹',role:'家人',emoji:'👧'}];
+/* ===== 寵物名字（v6.3-naming）：使用者自訂，「圓圓」只是預設/測試名 ===== */
+const DEFAULT_PET='圓圓',PET_MAX=6,NAME_IDEAS=['糖糖','布丁','雪球','麻糬'];
+// 清理：去 script/style 區塊與標籤 → 去 HTML 特殊字元/控制字元 → 壓空白 → trim → 最多 6 字（以字元計，emoji 不會被切半）
+// 顯示時一律走 textContent 或 esc()，這裡是第二道防線
+function cleanPetName(n){const t=String(n==null?'':n).replace(/<(script|style)\b[^>]*>[\s\S]*?(<\/\1\s*>|$)/gi,'').replace(/<[^>]*>?/g,'').replace(/[<>&"'`\\\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\ufeff]/g,'')
+ .replace(/\s+/g,' ').trim();return Array.from(t).slice(0,PET_MAX).join('').trim();}
+/* ===== 五隻寵物（v6.4-pets）：博美內嵌（離線保底），其他四隻外部載入 assets/<物種>-lite.glb ===== */
+const PET_IDS=['pomeranian','fox','hamster','rabbit','cat'];
+const SPECIES={
+ pomeranian:{emoji:'🐶',label:'博美',def:'圓圓',baby:'幼犬期',pr:'她',basic:true,intro:'蓬蓬毛球，最愛黏著家人撒嬌',kind:'博美狗狗',
+  lines:{}},
+ fox:{emoji:'🦊',label:'狐狸',def:'小狸',baby:'幼狐期',pr:'牠',intro:'聰明又有點小狡猾，眼睛總是滴溜溜地轉',kind:'小狐狸',
+  lines:{hello:n=>'嘿嘿，我是'+n+'～猜猜我今天又藏了什麼小祕密？',back:n=>n+'早就聞到你們回來的味道了，嘻嘻～',
+   feed:[w=>'飯飯？'+w+'是不是偷偷多放了一點？嘻嘻～',(w,n)=>n+'吃得乾乾淨淨，連碗底都舔亮了～'+w+'下次也要偷偷加菜喔 🦊'],
+   water:[()=>'嘻嘻，我先假裝不渴……騙你的，我要喝！',()=>'喝飽了！尾巴都蓬起來了 💧'],
+   play:[w=>'球球！'+w+'，看我把它藏起來～',w=>'抓到了！嘿嘿，'+w+'再丟一次，我保證這次不藏 🎾'],
+   clean:[()=>'泡泡澡？哼哼，我的尾巴可是很難洗的喔～',()=>'洗好了！我是全家最香的狐狸 🫧'],
+   sleep:[w=>'晚安…'+w+'不准偷看我睡覺的樣子喔',n=>n+'睡飽了，又想到新的惡作劇了！🌙'],
+   poke:['嘻嘻，抓不到我～','被你發現了！','我才沒有在打什麼壞主意呢～','再戳我就把你的拖鞋藏起來喔！'],
+   spin:n=>'轉圈圈！看'+n+'的狐狸尾巴旋風～',pet:n=>'嘻嘻，摸摸我的大尾巴～'+n+'最喜歡被誇聰明了'}},
+ hamster:{emoji:'🐹',label:'倉鼠',def:'糰子',baby:'幼鼠期',pr:'牠',intro:'圓滾滾的小吃貨，臉頰永遠塞滿好吃的',kind:'小倉鼠',
+  lines:{hello:n=>'我是'+n+'！你有帶好吃的來嗎？',back:n=>'你們回來啦！'+n+'把臉頰塞滿瓜子在等你們喔～',
+   feed:[w=>'好吃的！'+w+'最好了，我要把臉頰塞滿滿～',(w,n)=>n+'的臉頰塞得鼓鼓的，好幸福～謝謝'+w+' 🌻'],
+   water:[()=>'吃太多瓜子，剛好口渴了～',()=>'咕嚕咕嚕，喝飽飽再去吃點心！💧'],
+   play:[w=>'滾滾球！'+w+'陪我玩～',w=>'跑得好開心！'+w+'可以給我一顆瓜子當獎勵嗎？🎾'],
+   clean:[()=>'洗澡澡～肚子的白毛要洗乾淨',()=>'香香的糰子出爐了！🫧'],
+   sleep:[w=>'晚安…'+w+'，我把點心藏在枕頭下面了',n=>n+'睡飽了，肚子也餓了！🌙'],
+   poke:['吱吱！好癢！','我的瓜子掉了啦！','臉頰裡的存糧不給你看～','再戳我就要討點心了！'],
+   spin:n=>'轉圈圈！'+n+'像在滾輪上跑～',pet:n=>'摸摸肚子好舒服～'+n+'想吃點心了'}},
+ rabbit:{emoji:'🐰',label:'兔子',def:'跳跳',baby:'幼兔期',pr:'牠',intro:'活力滿滿，開心的時候就會蹦蹦跳',kind:'小兔子',
+  lines:{hello:n=>'蹦蹦！我是'+n+'，今天也一起跳跳吧！',back:n=>n+'聽到腳步聲就蹦過來了！你們回來啦～',
+   feed:[w=>'有好吃的！'+w+'最好了，開心到想跳起來～',(w,n)=>n+'吃飽了，開心地蹦了三下！謝謝'+w+' 🥕'],
+   water:[()=>'跳了好多下，好渴喔～',()=>'喝飽了，又可以繼續跳了！💧'],
+   play:[w=>'球球！'+w+'看我跳過去～',w=>'跳得好高好開心，'+w+'再丟一次！🎾'],
+   clean:[()=>'泡泡好多～耳朵也要洗喔',()=>'白白香香的，跳一下給你看！🫧'],
+   sleep:[w=>'晚安…'+w+'，夢裡我也要跳跳',n=>n+'睡飽了，腿又有力氣了！🌙'],
+   poke:['蹦！嚇我一跳～','再戳我就跳更高喔！','耳朵癢癢的～','我跳起來了！'],
+   spin:n=>'轉圈圈再一個大跳！'+n+'最會跳了～',pet:n=>'摸摸耳朵好舒服～'+n+'想再跳一下'}},
+ cat:{emoji:'🐱',label:'貓咪',def:'橘子',baby:'幼貓期',pr:'牠',intro:'有點傲嬌，嘴上說不要，其實最愛你',kind:'小貓咪',
+  lines:{hello:n=>'哼，我是'+n+'。……今天也勉強讓你陪我吧。',back:n=>'哼，你們終於回來了。'+n+'才沒有一直在門口等呢。',
+   feed:[w=>'哼，'+w+'終於想起要餵本喵了？',(w,n)=>'還、還算好吃啦……'+n+'才不是因為是'+w+'餵的才開心呢 🐟'],
+   water:[()=>'本喵只是剛好路過水碗而已…',()=>'……喝完了。謝謝你，就這一次喔 💧'],
+   play:[w=>'哼，這種球本喵才不……好啦玩一下就好',w=>'抓到了！才、才沒有玩得很開心……'+w+'再丟一次 🎾'],
+   clean:[()=>'喵！不要洗澡啦……好吧，輕一點喔',()=>'本喵現在是全世界最漂亮的貓 🫧'],
+   sleep:[w=>'晚安。'+w+'…不准走開喔',n=>n+'睡飽了，伸個懶腰～哼，才不是想你 🌙'],
+   poke:['喵！不要隨便碰我啦…','哼，戳什麼戳','……其實不討厭啦','再一下下就好，喵～'],
+   spin:n=>'轉圈圈…'+n+'才不是在耍可愛！',pet:n=>'呼嚕呼嚕……哼，'+n+'才沒有很享受'}}};
+const isPet=x=>typeof x==='string'&&Object.prototype.hasOwnProperty.call(SPECIES,x);
+function curPet(){return s&&isPet(s.pet)?s.pet:'pomeranian';}
+function sp(){return SPECIES[curPet()];}
+function defName(k){return SPECIES[isPet(k)?k:curPet()].def;}
+function petName(){return (s&&s.petName)||defName();}
+function petNameOf(k){const p=s&&s.pets&&s.pets[k];return (p&&p.petName)||defName(k);}
+function line(k,...a){const L=sp().lines[k];return typeof L==='function'?L(...a):null;}
+function assetUrl(k){return (window.PET_ASSET_BASE||'assets/')+k+'-lite.glb';}
+const esc=x=>String(x==null?'':x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const welcomeText=n=>n+'來到這個家了！大家好，我會記得每一個照顧我的人。';
 const HABITS=[
- {id:'walk',name:'🚶 散步',desc:'陪圓圓散步 15 分鐘',happy:8,xp:6,line:'跟我一起散步，風好舒服！'},
+ {id:'walk',name:'🚶 散步',desc:()=>'陪'+petName()+'散步 15 分鐘',happy:8,xp:6,line:'跟我一起散步，風好舒服！'},
  {id:'water',name:'💧 喝水',desc:'你自己喝一杯水',happy:4,xp:4,line:'你喝水、我也喝水，我們一起補水！'},
  {id:'med',name:'💊 吃藥',desc:'按時吃藥/保健品',happy:5,xp:5,line:'有乖乖吃藥，我放心了。'},
  {id:'sleep',name:'🌙 早睡',desc:'昨晚 12 點前睡',happy:6,xp:6,line:'早睡的家人最棒了！'}];
@@ -169,33 +283,64 @@ const ITEMS=[
  {id:'feast',ic:'🍰',name:'豪華大餐',price:30,desc:'零食加分，基本食物免費',type:'treat'},
  {id:'sakura',ic:'🌸',name:'櫻花寵物型態',price:290,desc:'特殊型態，明碼標價不抽卡',type:'skin',val:'🌸'},
  {id:'pet2',ic:'🐰',name:'第 2 隻寵物',price:290,desc:'小兔子加入這個家',type:'pet2',val:'🐰'}];
-const STAGES=[[0,'🐶','幼犬期'],[30,'🐶','小圓圓'],[90,'🐕','少年圓圓'],[200,'🐕','成熟圓圓'],[400,'👑','傳說圓圓']];
+const STAGES=[[0,'🐶',()=>sp().baby],[30,'🐶',n=>'小'+n],[90,'🐕',n=>'少年'+n],[200,'🐕',n=>'成熟'+n],[400,'👑',n=>'傳說'+n]];
 const clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
 const today=()=>new Date().toISOString().slice(0,10);
 let s;
-function fresh(){return{me:'an',hunger:80,thirst:80,happy:75,clean:85,energy:90,xp:0,last:Date.now(),born:Date.now(),
- counts:{feed:0,water:0,play:0,clean:0,sleep:0},muted:false,habitDone:{},owned:[],acc:'',room:'',scene:'living',skin:'',pet2:'',
- diary:[{t:Date.now(),text:'圓圓來到這個家了！大家好，我會記得每一個照顧我的人。'}],
- approvals:[],plan:false,v:SAVE_VER};}
+// 存檔 v4 結構：全域（家人/打卡/小店/日記/場景/核准/方案/音效）放最上層；寵物專屬狀態放 pets[物種]
+// PET_KEYS 以「不可列舉 getter/setter」掛在 s 上（s.hunger → s.pets[s.pet].hunger），舊程式碼與驗證腳本照常用 s.xp 等
+const PET_KEYS=['petName','named','hunger','thirst','happy','clean','energy','xp','last','born','counts','acc','skin'];
+function freshPet(k,named){return{petName:defName(k),named:!!named,hunger:80,thirst:80,happy:75,clean:85,energy:90,xp:0,
+ last:Date.now(),born:Date.now(),counts:{feed:0,water:0,play:0,clean:0,sleep:0},acc:'',skin:''};}
+function bindPet(o){if(!o.pets||typeof o.pets!=='object')o.pets={};if(!isPet(o.pet))o.pet='pomeranian';
+ if(!o.pets[o.pet])o.pets[o.pet]=freshPet(o.pet,true);
+ PET_KEYS.forEach(k=>Object.defineProperty(o,k,{get(){return o.pets[o.pet][k];},set(v){o.pets[o.pet][k]=v;},enumerable:false,configurable:true}));
+ return o;}
+function fresh(){return bindPet({me:'an',muted:false,habitDone:{},owned:[],room:'',scene:'living',pet2:'',
+ diary:[{t:Date.now(),text:welcomeText(DEFAULT_PET),w:1,p:'pomeranian'}],
+ approvals:[],plan:false,pet:'pomeranian',pets:{pomeranian:freshPet('pomeranian',false)},v:SAVE_VER});}
+// 有沒有既有進度（老玩家判斷）：經驗值、照顧次數、打卡、購買、日記多於歡迎那一則
+function hasProgress(o){if(!o||typeof o!=='object'||Array.isArray(o))return false;
+ const c=o.counts&&typeof o.counts==='object'?o.counts:{};
+ return (+o.xp>0)||Object.values(c).some(v=>+v>0)||(o.habitDone&&typeof o.habitDone==='object'&&Object.keys(o.habitDone).length>0)
+  ||(Array.isArray(o.owned)&&o.owned.length>0)||(Array.isArray(o.diary)&&o.diary.length>1);}
 // 存檔升級：柯基版 → 博美圓圓版（缺欄位補預設、文案遷移、型別防呆）
 const OLD_WORDS=[['小柯基','小圓圓'],['少年柯基','少年圓圓'],['成熟柯基','成熟圓圓'],['傳說柯基','傳說圓圓'],
  ['小起司','圓圓'],['愛心屁屁','蓬蓬毛'],['柯基','博美'],['CHEESE-2026','YUAN-2026'],['🧀','🐾']];
 const migText=x=>typeof x==='string'?OLD_WORDS.reduce((a,[o,n])=>a.split(o).join(n),x):'';
+// 單隻寵物狀態清理（v3 以前的扁平存檔 = 博美這一隻）
+function migratePet(o,k){const d=freshPet(k,false);
+ if(!o||typeof o!=='object'||Array.isArray(o))return d;
+ const m={...d};
+ for(const x of ['hunger','thirst','happy','clean','energy','xp','last','born'])m[x]=typeof o[x]==='number'&&isFinite(o[x])?o[x]:d[x];
+ m.counts={...d.counts,...(o.counts&&typeof o.counts==='object'&&!Array.isArray(o.counts)?o.counts:{})};
+ for(const x in m.counts)if(typeof m.counts[x]!=='number'||!isFinite(m.counts[x]))m.counts[x]=0;
+ for(const x of ['acc','skin'])m[x]=typeof o[x]==='string'?o[x]:'';
+ // 名字：已命名 → 清理後沿用；老存檔（無 petName）→ 預設名。named=false 才會跳命名卡片（新玩家）
+ const pn=typeof o.petName==='string'?cleanPetName(o.petName):'';
+ m.petName=pn||d.petName;
+ m.named=o.named===true||(!!pn&&o.named!==false)||hasProgress(o);
+ return m;}
 function migrate(o){const d=fresh();
  if(!o||typeof o!=='object'||Array.isArray(o))return d;
+ const v4=o.pets&&typeof o.pets==='object'&&!Array.isArray(o.pets);
  const m={...d,...o};
- for(const k of ['hunger','thirst','happy','clean','energy','xp','last','born'])if(typeof m[k]!=='number'||!isFinite(m[k]))m[k]=d[k];
- m.counts={...d.counts,...(o.counts&&typeof o.counts==='object'&&!Array.isArray(o.counts)?o.counts:{})};
- for(const k in m.counts)if(typeof m.counts[k]!=='number'||!isFinite(m.counts[k]))m.counts[k]=0;
+ // 寵物專屬：v4 逐隻清理；v3 以前（扁平）→ 全部歸入博美，不遺失
+ const pets={};
+ if(v4){for(const k of PET_IDS)if(o.pets[k]&&typeof o.pets[k]==='object')pets[k]=migratePet(o.pets[k],k);}
+ else pets.pomeranian=migratePet(o,'pomeranian');
+ for(const k of PET_KEYS)delete m[k]; // 扁平舊欄位已搬進 pets.pomeranian（bindPet 會改掛 getter）
+ m.pets=pets;m.pet=isPet(o.pet)&&pets[o.pet]?o.pet:'pomeranian';
+ if(!m.pets[m.pet])m.pets[m.pet]=freshPet(m.pet,false);
  m.muted=o.muted===true;
  m.habitDone=o.habitDone&&typeof o.habitDone==='object'?o.habitDone:{};
  m.owned=Array.isArray(o.owned)?o.owned.filter(x=>typeof x==='string'):[];
  m.approvals=Array.isArray(o.approvals)?o.approvals.filter(a=>a&&a.item).map(a=>({...a,who:migText(a.who),name:migText(a.name)})):[];
- m.diary=Array.isArray(o.diary)?o.diary.filter(e=>e&&typeof e.text==='string').map(e=>({t:+e.t||Date.now(),text:migText(e.text)})):d.diary;
+ m.diary=Array.isArray(o.diary)?o.diary.filter(e=>e&&typeof e.text==='string').map(e=>({t:+e.t||Date.now(),text:migText(e.text),...(e.w?{w:1}:{}),...(isPet(e.p)?{p:e.p}:{})})):d.diary;
  if(!m.diary.length)m.diary=d.diary;
- for(const k of ['me','acc','room','scene','skin','pet2'])if(typeof m[k]!=='string')m[k]=d[k];
+ for(const k of ['me','room','scene','pet2'])if(typeof m[k]!=='string')m[k]=d[k];
  if(!MEMBERS.some(x=>x.id===m.me))m.me='an';
- m.plan=!!m.plan;m.v=SAVE_VER;return m;}
+ m.plan=!!m.plan;m.v=SAVE_VER;return bindPet(m);}
 try{s=migrate(JSON.parse(localStorage.getItem(KEY)));}catch(e){s=fresh();}
 // ?scene=bedroom 指定初始場景（付費場景需已解鎖；會寫入存檔）
 (()=>{const q=new URLSearchParams(location.search).get('scene');
@@ -209,14 +354,15 @@ function me(){return MEMBERS.find(m=>m.id===s.me);}
 function payer(){return MEMBERS[0].name;} // 付費者＝第一位「我」（LINE 模式時為 LINE 名稱）
 function decay(){const h=(Date.now()-s.last)/3600000;
 s.hunger=clamp(s.hunger-h*6);s.thirst=clamp(s.thirst-h*7);s.happy=clamp(s.happy-h*4);s.clean=clamp(s.clean-h*3);s.energy=clamp(s.energy-h*5);s.last=Date.now();}
-function diary(text){s.diary.unshift({t:Date.now(),text});s.diary=s.diary.slice(0,40);}
-function stage(){return [...STAGES].reverse().find(x=>s.xp>=x[0]);}
+function diary(text){s.diary.unshift({t:Date.now(),text,p:curPet()});s.diary=s.diary.slice(0,40);}
+function stage(){const x=[...STAGES].reverse().find(x=>s.xp>=x[0]);return [x[0],x[0]?sp().emoji:x[1],x[2](petName())];}
 function tags(){const c=s.counts,t=[];
  if(c.feed>=5)t.push('貪吃');if(c.play>=5)t.push('活潑');if(c.clean>=5)t.push('愛乾淨');
  if(c.water>=5)t.push('愛喝水');if(c.sleep>=5)t.push('好睡');if(s.xp>=90)t.push('懂事');if(!t.length)t.push('性格養成中');
  return t;}
 function render(msg){
  decay();
+ syncPetName();
  document.getElementById('members').innerHTML=MEMBERS.map(m=>
   `<button class="member ${m.id===s.me?'on':''}" onclick="switchMe('${m.id}')">${m.line
    ?(m.avatar?`<img class="ava" src="${m.avatar}" alt="" referrerpolicy="no-referrer" onerror="avatarFail()">`:`<span class="ava" style="background:none;font-size:22px;line-height:30px">${m.emoji}</span>`)+`<span class="nm">${m.name}</span>`
@@ -236,11 +382,12 @@ function render(msg){
  document.getElementById('habits').innerHTML=HABITS.map(h=>{
   const done=s.habitDone[today()+':'+s.me+':'+h.id];
   const who=MEMBERS.filter(m=>s.habitDone[today()+':'+m.id+':'+h.id]).map(m=>m.name).join('、');
-  return `<button class="${done?'done':''}" onclick="habit('${h.id}')">${h.name}${done?' ✓':''}<small>${h.desc}${who?' · 今天：'+who:''}</small></button>`;}).join('');
+  return `<button class="${done?'done':''}" onclick="habit('${h.id}')">${h.name}${done?' ✓':''}<small>${typeof h.desc==="function"?h.desc():h.desc}${who?' · 今天：'+who:''}</small></button>`;}).join('');
+ const multi=Object.keys(s.pets).length>1;
  document.getElementById('diary').innerHTML=s.diary.map(d=>
-  `<div class="entry">${d.text}<time>${new Date(d.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time></div>`).join('');
+  `<div class="entry">${multi&&d.p&&SPECIES[d.p]?`<span class="pe" aria-hidden="true">${SPECIES[d.p].emoji}</span>`:''}${esc(d.text)}<time>${new Date(d.t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time></div>`).join('');
  document.getElementById('approvals').innerHTML=s.approvals.map((a,i)=>
-  `<div class="card approve">🛎️ <b>${a.who}</b> 想買「${a.name}」NT$${a.price}，等付費者核准。${s.me==='an'
+  `<div class="card approve">🛎️ <b>${esc(a.who)}</b> 想買「${esc(a.name)}」NT$${esc(a.price)}，等付費者核准。${s.me==='an'
    ?`<br><button onclick="approve(${i},true)">核准購買</button><button onclick="approve(${i},false)">先不要</button>`
    :'<br><small>切換到「'+payer()+'」身分即可核准（示範）。</small>'}</div>`).join('');
  document.getElementById('shop').innerHTML=ITEMS.map(it=>{
@@ -261,20 +408,20 @@ function setScene(scene,itemId){
 // 照顧動作：數值立即生效；小劇場 2.5–4 秒（道具進場 → 圓圓反應 → 收尾），期間照顧按鈕鎖定
 const CARE={
  feed:{go(){s.hunger=clamp(s.hunger+28);s.clean=clamp(s.clean-4);s.xp+=6;},
-  diary:n=>n+'端來一碗香噴噴的飯飯，我低頭一口一口吃光光，吃完還打了一個小飽嗝。',
-  start:n=>'哇，是飯飯！'+n+'最好了～',end:n=>'吃飽了，好滿足～謝謝'+n+' 🍙'},
+  diary:n=>n+'端來一碗香噴噴的飯飯，'+petName()+'低頭一口一口吃光光，吃完還打了一個小飽嗝。',
+  start:n=>'哇，是飯飯！'+n+'最好了～',end:n=>petName()+'吃飽了，好滿足～謝謝'+n+' 🍙'},
  water:{go(){s.thirst=clamp(s.thirst+32);s.happy=clamp(s.happy+4);s.xp+=4;},
-  diary:n=>n+'幫我倒了一碗清涼的水，我舔得啪搭啪搭，喝完還用力甩甩頭。',
+  diary:n=>n+'幫'+petName()+'倒了一碗清涼的水，牠舔得啪搭啪搭，喝完還用力甩甩頭。',
   start:()=>'有水水！我剛好口渴了～',end:()=>'咕嚕咕嚕，喉嚨不乾了，謝謝你倒水給我 💧'},
  play:{go(){s.happy=clamp(s.happy+26);s.energy=clamp(s.energy-12);s.hunger=clamp(s.hunger-8);s.thirst=clamp(s.thirst-8);s.xp+=8;},
-  diary:n=>n+'丟球陪我玩，我追著球左跑右跑，還轉了一圈，最後一個飛撲抓到它！',
+  diary:n=>n+'丟球陪'+petName()+'玩，牠追著球左跑右跑，還轉了一圈，最後一個飛撲抓到它！',
   start:n=>'球球！'+n+'丟球給我了！',end:n=>'好玩好玩，'+n+'再丟一次嘛！🎾'},
  clean:{go(){s.clean=clamp(s.clean+34);s.happy=clamp(s.happy+6);s.xp+=5;},
-  diary:n=>n+'幫我洗泡泡澡，沖完水我甩了好大一下，毛變得又香又蓬。',
+  diary:n=>n+'幫'+petName()+'洗泡泡澡，沖完水牠甩了好大一下，毛變得又香又蓬。',
   start:()=>'好多泡泡～搓搓好舒服喔',end:()=>'香香的、蓬蓬的，快來聞聞看！🫧'},
  sleep:{go(){s.energy=clamp(s.energy+40);s.hunger=clamp(s.hunger-10);s.thirst=clamp(s.thirst-6);s.xp+=5;},
-  diary:n=>n+'幫我鋪好小毯子、蓋好被被，哄我睡了一覺，我夢到追著球跑。',
-  start:n=>'晚安…'+n+'陪我睡一下下',end:()=>'睡飽了，精神滿滿！🌙'}};
+  diary:n=>n+'幫'+petName()+'鋪好小毯子、蓋好被被，哄牠睡了一覺，牠夢到追著球跑。',
+  start:n=>'晚安…'+n+'陪我睡一下下',end:()=>petName()+'睡飽了，精神滿滿！🌙'}};
 const MID={water:{shake:'甩甩頭～水珠飛出去了！'},play:{catch:'抓到了！'},clean:{shower:'沖沖水，嘩啦啦～'},sleep:{zzz:'呼…嚕…呼…嚕…'}};
 let busy=false,busyTimer=0,showId=0;
 function say(t){document.getElementById('bubble').textContent=t;}
@@ -288,8 +435,9 @@ function act(a){const c=CARE[a];if(!c||busy)return;
  const n=me().name,before=stage()[2];
  c.go();s.counts[a]=(s.counts[a]||0)+1;diary(c.diary(n));
  if(stage()[2]!==before)diary('🎉 我進化成「'+stage()[2]+'」了！是全家人一起養大的。');
- try{render(c.start(n));}catch(e){console.warn('[圓圓] render',e);say(c.start(n));}
- startShow(a,c.end(n));
+ const L=sp().lines[a],st=L?L[0](n,petName()):c.start(n),en=L?L[1](n,petName()):c.end(n); // 物種專屬對白（博美沿用原句）
+ try{render(st);}catch(e){console.warn('[圓圓] render',e);say(st);}
+ startShow(a,en);
  }catch(err){console.error('[圓圓]',err);setBusy(false);
   toast('哎呀，互動出了點問題，請再點一次試試 🙏\n（'+(err&&err.name?err.name+': ':'')+(err&&err.message?err.message:err)+'）',7000);}}
 function habit(id){const h=HABITS.find(x=>x.id===id);const k=today()+':'+s.me+':'+id;
@@ -318,7 +466,105 @@ function approve(i,ok){const a=s.approvals.splice(i,1)[0];if(!a)return;
 function togglePlan(){s.plan=!s.plan;
  diary(s.plan?'家庭方案試用開始：AI 記憶、日記永久保存、第 2 隻寵物包含在內。':'家庭方案試用取消，基本照顧一樣免費。');
  render(s.plan?'家庭方案開始！我會記得全家人的事。':'沒關係，免費版一樣能陪你們。');}
-function resetAll(){if(confirm('重置原型資料？')){s=fresh();render('嗨！我是圓圓，今天也要陪我喔。');}}
+function helloLine(){return line('hello',petName())||'嗨！我是'+petName()+'，今天也要陪我喔。';}
+function backLine(){return line('back',petName())||'你們回來啦！'+petName()+'有想大家喔。';}
+function resetAll(){if(confirm('重置原型資料？')){const was=curPet();s=fresh();render(helloLine());openNameCard(true);
+ if(was!=='pomeranian')try{if(window.Pet3D&&Pet3D.ok)Pet3D.setSpecies('pomeranian').catch(()=>{});}catch(_){}}}
+/* ===== 命名卡片（v6.3-naming）：新玩家開啟時跳出；標題旁「✏️ 改名字」可再打開同一張卡片 ===== */
+let nameFirst=false,nameBackFocus=null;
+// 把目前名字填到所有靜態位置（textContent，不走 innerHTML）+ document.title + 3D 吊牌
+function syncPetName(){const n=petName(),S=sp();
+ document.querySelectorAll('.pn').forEach(e=>{if(e.textContent!==n)e.textContent=n;});
+ document.querySelectorAll('.ps').forEach(e=>{if(e.textContent!==S.label)e.textContent=S.label;});
+ document.querySelectorAll('.pr').forEach(e=>{if(e.textContent!==S.pr)e.textContent=S.pr;});
+ const tt=n+'一家 · '+S.label+'篇 · 家人共養 MVP 原型';if(document.title!==tt)document.title=tt;
+ try{if(window.Pet3D&&Pet3D.setName)Pet3D.setName(n);}catch(e){console.warn('[圓圓] tag',e);}}
+function nameHint(){const inp=document.getElementById('nameInput'),h=document.getElementById('nameHint');if(!inp||!h)return;
+ const raw=inp.value,c=cleanPetName(raw),len=Array.from(raw.trim()).length;
+ document.querySelectorAll('#nameChips button').forEach(b=>b.classList.toggle('on',b.textContent===c));
+ if(!raw.trim()){h.textContent='空白會用預設名字「'+defName()+'」';h.className='nhint';}
+ else if(!c){h.textContent='這些符號不能當名字，會用預設「'+defName()+'」';h.className='nhint warn';}
+ else if(len>PET_MAX){h.textContent='名字最多 '+PET_MAX+' 個字，會用「'+c+'」';h.className='nhint warn';}
+ else if(c!==raw.trim()){h.textContent='有些符號不能用，會用「'+c+'」';h.className='nhint warn';}
+ else{h.textContent='1～'+PET_MAX+' 個字，之後也可以再改';h.className='nhint';}}
+function openNameCard(first){const box=document.getElementById('nameBox'),inp=document.getElementById('nameInput');if(!box||!inp)return;
+ nameFirst=!!first;nameBackFocus=document.activeElement;
+ document.getElementById('nameTitle').textContent=first?'🐾 幫你們家的寵物取個名字吧':'✏️ 幫'+petName()+'改個名字';
+ document.getElementById('nameDesc').textContent=first?'取一個全家人都喜歡叫的名字，之後也可以再改。':'新名字會用在對白、日記和吊牌上；以前的日記會保留原本的樣子。';
+ document.getElementById('nameSkip').textContent=first?'略過，先叫「'+defName()+'」':'不改了';
+ inp.value=petName();box.hidden=false;nameHint();
+ setTimeout(()=>{try{inp.focus({preventScroll:true});}catch(_){}},60);}
+function closeNameCard(){const box=document.getElementById('nameBox');if(box)box.hidden=true;
+ try{if(nameBackFocus&&nameBackFocus!==document.body&&nameBackFocus.focus)nameBackFocus.focus({preventScroll:true});}catch(_){}nameBackFocus=null;}
+function pickName(n){const inp=document.getElementById('nameInput');if(!inp)return;inp.value=n;nameHint();}
+function setPetName(n,first){const old=petName(),wasNamed=s.named;
+ s.petName=n;s.named=true;
+ // 全新存檔在命名前自動產生的歡迎日記（w 標記）改用新名字；其他舊日記一律保留原文（歷史）
+ if(!wasNamed)s.diary.forEach(d=>{if(d.w&&(d.p||'pomeranian')===curPet())d.text=welcomeText(n);});
+ if(first||!wasNamed){if(n!==defName())diary('我有名字了！大家叫我「'+n+'」，請多多指教 🐾');}
+ else if(n!==old)diary(me().name+'幫我改名叫「'+n+'」了！以前的我叫「'+old+'」。');
+ return old;}
+function confirmName(){const inp=document.getElementById('nameInput');
+ const n=cleanPetName(inp?inp.value:'')||defName(),first=nameFirst||!s.named;
+ const old=setPetName(n,first);closeNameCard();
+ render(first?'我是'+n+'！謝謝你幫我取名字，以後請多多關照～':n===old?'還是叫我'+n+'喔，好開心～':'好喜歡這個新名字！以後叫我'+n+'喔～');
+ try{petAct('habit');}catch(_){}}
+function skipName(){
+ // 略過：用預設名、不再跳卡片；用 toast 提示改名入口（不蓋掉目前對白，例如 LINE 模式的招呼）
+ if(nameFirst||!s.named){setPetName(defName(),true);closeNameCard();render();toast('先叫「'+defName()+'」囉！想好名字隨時按上面的「✏️ 改名字」',4200);}
+ else closeNameCard();}
+(()=>{const inp=document.getElementById('nameInput'),chips=document.getElementById('nameChips');if(!inp)return;
+ // 靈感 chips：用 DOM API 建立（不拼 HTML）
+ if(chips)NAME_IDEAS.forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.addEventListener('click',()=>pickName(x));chips.appendChild(b);});
+ inp.addEventListener('input',nameHint);
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();confirmName();}else if(e.key==='Escape')skipName();});})();
+/* ===== 換寵物（v6.4-pets）：卡片式選擇；試玩期全部開放（不做付費牆）===== */
+let petSwitching='',petBack=null;
+function openPetPicker(){const box=document.getElementById('petBox'),list=document.getElementById('petList');if(!box||!list)return;
+ petBack=document.activeElement;list.textContent='';
+ PET_IDS.forEach(k=>{const S=SPECIES[k],on=k===curPet(),b=document.createElement('button');
+  b.type='button';b.className='petcard'+(on?' on':'');b.dataset.pet=k;b.setAttribute('aria-pressed',on?'true':'false');
+  const e=document.createElement('span');e.className='pe';e.textContent=S.emoji;
+  const t=document.createElement('b');t.textContent=petNameOf(k);const sm=document.createElement('small');sm.textContent=S.label;t.appendChild(sm);
+  const d=document.createElement('span');d.className='pi';d.textContent=S.intro;
+  const bd=document.createElement('span');bd.className='badge'+(S.basic?'':' trial');bd.textContent=S.basic?'基本寵物':'特殊寵物·試玩開放';
+  d.appendChild(document.createElement('br'));d.appendChild(bd);
+  if(on){const c=document.createElement('span');c.className='badge cur';c.textContent='陪伴中 ✓';d.appendChild(c);}
+  b.append(e,t,d);b.addEventListener('click',()=>choosePet(k));list.appendChild(b);});
+ box.hidden=false;
+ setTimeout(()=>{try{const f=list.querySelector('.petcard.on')||list.firstChild;f&&f.focus({preventScroll:true});}catch(_){}},60);}
+function closePetPicker(){const box=document.getElementById('petBox');if(box)box.hidden=true;
+ try{if(petBack&&petBack!==document.body&&petBack.focus)petBack.focus({preventScroll:true});}catch(_){}petBack=null;}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const b=document.getElementById('petBox');if(b&&!b.hidden)closePetPicker();}});
+function swapLoading(k){const S=SPECIES[k];loadingEl.className='loading swap';loadingEl.textContent='';
+ const pill=document.createElement('b');pill.className='pill';const ic=document.createElement('span');ic.textContent=S.emoji;
+ pill.append(ic,' '+petNameOf(k)+'正在跑來…');loadingEl.appendChild(pill);}
+function petLoadFail(k,why){const S=SPECIES[k]||SPECIES.fox;
+ console.warn('[圓圓] 寵物模型載入失敗',k,why);
+ toast('需要網路連線載入這隻寵物（'+S.emoji+' '+S.label+'）\n先讓'+petName()+'陪你喔，連上網路後再試一次',6000);}
+// 真正切換資料（模型已就緒或 3D 不可用時）：其他寵物的狀態原封不動
+function commitPet(k){const first=!s.pets[k];
+ s.pet=k;bindPet(s);
+ if(first){diary('我是'+petName()+'，今天來到這個家了！請大家多多照顧 '+SPECIES[k].emoji);}
+ else diary(me().name+'帶'+petName()+'出來玩。');
+ render(first?helloLine():backLine());
+ if(first)toast(SPECIES[k].emoji+' '+petName()+'來了！想幫牠取名字，按上面的「✏️ 改名字」',4200);
+ try{petAct('habit');}catch(_){}}
+function choosePet(k){if(!isPet(k))return;
+ if(k===curPet()){closePetPicker();render(petName()+'就在這裡陪你喔～');return;}
+ if(busy){toast('等'+petName()+'演完這一段再換喔 🙏',2600);return;}
+ if(petSwitching)return;
+ closePetPicker();
+ const P=window.Pet3D,y=window.__yuanyuan;
+ if(!P||!P.ok||!P.setSpecies){ // 3D 不可用（或還沒載好）：資料照切，畫面走 2D 粒子備援
+  if(y&&y.error||!P){commitPet(k);return;}
+  toast('🐾 '+petName()+'還在跑來，等一下再換喔',3000);return;}
+ const cached=P.cached&&P.cached(k);petSwitching=k;
+ if(!cached)swapLoading(k);
+ let pr;try{pr=P.setSpecies(k,assetUrl(k));}catch(e){pr=Promise.reject(e);}
+ pr.then(r=>{if(r&&r.ok)commitPet(k);})
+  .catch(e=>petLoadFail(k,String(e&&e.message||e)))
+  .finally(()=>{petSwitching='';if(!loadingEl.classList.contains('err'))loadingEl.className='loading hide';});}
 /* ===== 舞台：2D 場景底圖 + 圓圓 3D（Three.js WebGL）+ 2D 特效層 ===== */
 const bgCv=document.getElementById('sceneBg'),ctx=bgCv.getContext('2d');
 const fxCv=document.getElementById('fx'),fx=fxCv.getContext('2d');
@@ -492,13 +738,13 @@ function startShowInner(kind,endLine,feast){
   busyTimer=setTimeout(()=>{if(id!==showId)return;if(!try3d())fallbackShow(kind,endLine,feast,red,id,done);},700);return;}
  // 模型還沒載入完（慢機/預覽 webview 常見）：等它到了再演，不要直接跳過劇場
  const err0=window.__yuanyuan&&window.__yuanyuan.error;
- if(!err0){toast('🐾 圓圓還在跑來，到了馬上開始喔…',6000);window.__showState.mode='waiting-model';}
+ if(!err0){toast('🐾 '+petName()+'還在跑來，到了馬上開始喔…',6000);window.__showState.mode='waiting-model';}
  let waited=0;
  const wait=()=>{if(id!==showId)return;
-  if(P&&P.ok){toast('圓圓到啦！',1400);if(!try3d())fallbackShow(kind,endLine,feast,red,id,done);return;}
+  if(P&&P.ok){toast(petName()+'到啦！',1400);if(!try3d())fallbackShow(kind,endLine,feast,red,id,done);return;}
   const err=window.__yuanyuan&&window.__yuanyuan.error;
   if(err||waited>=20000){ // 3D 載入失敗或等太久：2D 粒子劇場 + 明確提示
-   toast('3D 圓圓暫時躲起來了，先用粒子陪你玩 🐶',4200);
+   toast('3D '+petName()+'暫時躲起來了，先用粒子陪你玩 🐶',4200);
    fallbackShow(kind,endLine,feast,red,id,done);return;}
   waited+=250;busyTimer=setTimeout(wait,250);};
  wait();
@@ -554,7 +800,9 @@ function petAct(a,id){const P=window.Pet3D;
  if(a==='habit'){burst(h.x,h.y,6);Sfx.play('heart');
   if(id==='water')emit('💧',h.x,h.y-20,6,{spread:120,rise:-40,life:900,stagger:50});}}
 // 指標互動：拖曳旋轉/傾斜、撫摸累積、點戳、雙擊轉圈（滑鼠與觸控共用 pointer events）
-const POKE=['嘿嘿，好癢！','戳到我了！汪！','再戳一下嘛～','我跳起來了！','最喜歡家人陪我玩了！','圓圓的毛毛蓬蓬的對吧？'];
+const POKE=[()=>'嘿嘿，好癢！',()=>'戳到我了！汪！',()=>'再戳一下嘛～',()=>'我跳起來了！',()=>'最喜歡家人陪我玩了！',()=>petName()+'的毛毛蓬蓬的對吧？'];
+function pokeLine(){const L=sp().lines.poke;if(L&&L.length){const a=[...L,'最喜歡家人陪我玩了！'];return a[Math.floor(Math.random()*a.length)];}
+ return POKE[Math.floor(Math.random()*POKE.length)]();}
 let pd=null,lastTap={t:0,x:0,y:0};
 petCv.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:Date.now(),moved:0};try{petCv.setPointerCapture(e.pointerId);}catch(_){}});
 petCv.addEventListener('pointermove',e=>{if(!pd)return;
@@ -563,7 +811,7 @@ petCv.addEventListener('pointermove',e=>{if(!pd)return;
   petMeter+=Math.abs(dx)+Math.abs(dy);
   if(petMeter>260){petMeter=0;if(window.Pet3D&&Pet3D.ok)Pet3D.cuddle();
    const r=petCv.getBoundingClientRect();burst(e.clientX-r.left,e.clientY-r.top,3);
-   s.happy=clamp(s.happy+1);render(me().name+'摸摸我，好舒服～圓圓最喜歡被摸頭了');}}
+   s.happy=clamp(s.happy+1);render(me().name+'摸摸我，'+(line('pet',petName())||'好舒服～'+petName()+'最喜歡被摸頭了'));}}
  pd.x=e.clientX;pd.y=e.clientY;});
 function endPointer(e){if(!pd)return;
  const quick=Date.now()-pd.t<320&&pd.moved<9;pd=null;if(window.Pet3D)Pet3D.release();
@@ -578,30 +826,34 @@ function endPointer(e){if(!pd)return;
   s.happy=clamp(s.happy+2);s.xp+=1;
   const key=today()+':'+s.me;
   if(!lastPokeDiary[key]){lastPokeDiary[key]=true;diary(me().name+'戳了戳我，我跳起來了！');}
-  render(POKE[Math.floor(Math.random()*POKE.length)]);}}
+  render(pokeLine());}}
 petCv.addEventListener('pointerup',endPointer);
 petCv.addEventListener('pointercancel',endPointer);
 function spinPet(){if(window.Pet3D&&Pet3D.ok)Pet3D.spin();
- const h=headXY(0.85);burst(h.x,h.y,5);render('轉圈圈！圓圓變成蓬蓬毛球了～');}
+ const h=headXY(0.85);burst(h.x,h.y,5);render(line('spin',petName())||'轉圈圈！'+petName()+'變成蓬蓬毛球了～');}
 petCv.addEventListener('dblclick',e=>e.preventDefault());
 // 啟動 3D：載入中提示 / 失敗 fallback（其他功能照常）
 (function boot3d(){
  const status=(st,msg)=>{
   if(st==='ok'){loadingEl.className='loading hide';syncPet();}
-  else if(st==='slow'){loadingEl.innerHTML='<span>🐾</span>圓圓還在路上…<br><small>裝置較慢，請再等一下；照顧與打卡可以先用。</small>';}
+  else if(st==='slow'){loadingEl.innerHTML='<span>🐾</span>'+esc(petName())+'還在路上…<br><small>裝置較慢，請再等一下；照顧與打卡可以先用。</small>';}
+  else if(st==='species-fail'){ // 存檔的目前寵物外部模型載不到（離線單檔等）→ 留在博美（內嵌），資料不動
+   const lost=curPet();if(lost!=='pomeranian'){s.pet='pomeranian';bindPet(s);render(helloLine());}
+   petLoadFail(lost,msg);}
   else if(st==='error'){loadingEl.className='loading err';
-   loadingEl.innerHTML='<span>🐶</span>圓圓暫時躲起來了（3D 顯示失敗）<br><small>照顧、打卡、日記等功能都還能正常使用。</small>';
+   loadingEl.innerHTML='<span>🐶</span>'+esc(petName())+'暫時躲起來了（3D 顯示失敗）<br><small>照顧、打卡、日記等功能都還能正常使用。</small>';
    toast('3D 顯示失敗，照顧互動會改用粒子演出 🐶',5200);}};
  try{
   const b64=(document.getElementById('glb-b64').textContent||'').replace(/\s+/g,'');
   if(!window.Pet3D)throw new Error('3D 模組未載入');
   if(!b64||b64.length<100)throw new Error('找不到內嵌模型資料');
-  Pet3D.init(petCv,b64,status);
+  Pet3D.init(petCv,b64,status,{species:curPet(),url:assetUrl(curPet())});
  }catch(err){window.__yuanyuan=window.__yuanyuan||{loaded:false,setYaw(){},getYaw(){return 0;}};
   window.__yuanyuan.error=String(err&&err.message||err);console.warn('[圓圓]',err);status('error');}
 })();
 fit2d();requestAnimationFrame(fxLoop);
-render(s.xp>0?'你們回來啦！我有想大家喔。':null);
+render(s.xp>0?backLine():helloLine());
+if(!s.named)openNameCard(true);
 setInterval(()=>render(),60000);
 /* ===== LIFF 殼：LINE 身分 + 邀請分享（全部防呆；失敗一律走示範模式，不影響 3D 與既有功能） ===== */
 const LIFF_ID_EFF=(()=>{try{const q=new URLSearchParams(location.search).get('liffId');
@@ -648,13 +900,13 @@ async function bootLiff(){
 setTimeout(()=>{try{bootLiff().catch(e=>enterDemo('error:'+e));}catch(e){enterDemo('error:'+e);}},0);
 // 邀請家人：LINE 模式用 shareTargetPicker；否則複製到剪貼簿；都不行就顯示文字讓使用者手動複製
 function inviteLink(){return String(LIFF_URL||'').trim()||(LIFF_ID_EFF?'https://liff.line.me/'+LIFF_ID_EFF:'');}
-function inviteText(){const link=inviteLink();
- return '🐾 '+me().name+'邀請你一起養「圓圓」！\n'
-  +'圓圓是一隻可愛的博美狗狗，全家人可以一起餵她、陪她玩，\n也順便提醒自己喝水、散步、早點睡。\n\n'
+function inviteText(){const link=inviteLink(),pn=petName(),S=sp();
+ return '🐾 '+me().name+'邀請你一起養「'+pn+'」！\n'
+  +pn+'是一隻可愛的'+S.kind+S.emoji+'，全家人可以一起餵'+S.pr+'、陪'+S.pr+'玩，\n也順便提醒自己喝水、散步、早點睡。\n\n'
   +(link?'👉 點這裡打開：'+link+'\n':'')
   +'🔑 邀請碼：'+INVITE_CODE+'\n'
-  +(link?'':'（連結還在準備中，請先記下邀請碼，之後打開圓圓輸入就能加入）\n')
-  +'\n有空來看看圓圓，她會很開心喔！';}
+  +(link?'':'（連結還在準備中，請先記下邀請碼，之後打開'+pn+'的頁面輸入就能加入）\n')
+  +'\n有空來看看'+pn+'，'+S.pr+'會很開心喔！';}
 async function copyText(t){
  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true;}}catch(_){}
  try{const ta=document.createElement('textarea');ta.value=t;ta.setAttribute('readonly','');

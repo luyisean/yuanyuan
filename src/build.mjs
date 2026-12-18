@@ -21,3 +21,14 @@ html = html.replace('/*__PET3D_BUNDLE__*/', () => '/* three.js r' + JSON.parse(r
 writeFileSync(OUT, html);
 const kb = (n) => (n / 1024).toFixed(0) + ' KB';
 console.log('glb', GLB.split('/').pop(), '| bundle', kb(js.length), '| glb b64', kb(b64.length), '| index.html', (statSync(OUT).size / 1048576).toFixed(2) + ' MB');
+// v6.4-pets：其他四隻寵物不內嵌，網頁執行時從相對路徑 assets/<物種>-lite.glb 載入（GitHub Pages 同源 https）
+// assets/ 就是來源（由 blender/build_<物種>.py 產出的 lite 模型），這裡只檢查都在
+const PETS = ['fox', 'hamster', 'rabbit', 'cat'];
+let total = 0;
+for (const k of PETS) {
+  const f = resolve(here, `../assets/${k}-lite.glb`);
+  let n = 0; try { n = statSync(f).size; } catch (e) { /* missing */ }
+  if (!n) throw new Error(`缺少 assets/${k}-lite.glb（外部載入的寵物模型）`);
+  total += n;
+}
+console.log('assets', PETS.map((k) => k + '-lite.glb').join(' '), '|', (total / 1048576).toFixed(2) + ' MB');
